@@ -129,6 +129,7 @@ fun getCustomShipAI(ship: ShipAPI): CustomShipAI? {
 }
 
 fun persistShipModes(shipId: String, loadoutIndex: Int, tags: List<String>) {
+    if (shipId == "") return // no usable id: don't pool every such ship under one shared entry
     Settings.shipModeStorage[loadoutIndex].modesByShip[shipId] = mutableMapOf()
     Settings.shipModeStorage[loadoutIndex].modesByShip[shipId]?.set(0, tags)
 }
@@ -153,6 +154,7 @@ fun saveShipModes(ship: ShipAPI, loadoutIndex: Int, tags: List<String>) {
 }
 
 fun loadPersistedShipModes(shipId: String, loadoutIndex: Int): List<String> {
+    if (shipId == "") return emptyList()
     return Settings.shipModeStorage[loadoutIndex].modesByShip[shipId]?.get(0) ?: emptyList()
 }
 

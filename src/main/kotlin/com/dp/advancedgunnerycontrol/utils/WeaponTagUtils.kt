@@ -64,7 +64,7 @@ fun reloadAllShips(storageIndex: Int) {
 }
 
 fun reloadShips(storageIndex: Int, ships: List<ShipAPI?>?) {
-    ships?.filter { it?.owner == 0 }?.filterNotNull().let { relevantShips ->
+    ships?.filter { it?.owner == 0 && !it.isFighter }?.filterNotNull().let { relevantShips ->
         relevantShips?.forEach { ship ->
             if(Settings.autoApplySuggestedTags){
                 // Under the same id and variant that loadTags reads, so modules of big ships get their own suggestions.
@@ -83,7 +83,7 @@ fun reloadShips(storageIndex: Int, ships: List<ShipAPI?>?) {
 
 
 fun persistTemporaryShipData(storageIndex: Int, ships: List<ShipAPI?>?) {
-    ships?.filter { it?.owner == 0 }?.filterNotNull().let {
+    ships?.filter { it?.owner == 0 && !it.isFighter }?.filterNotNull().let {
         it?.forEach { ship ->
             for (i in 0 until ship.weaponGroupsCopy.size) {
                 val tags = loadTags(ship, i, storageIndex)
