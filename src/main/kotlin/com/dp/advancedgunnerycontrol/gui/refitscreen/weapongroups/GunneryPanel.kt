@@ -27,6 +27,9 @@ class GunneryPanel(
     private var shownSignature: List<List<String>?> = emptyList()
 
     fun show() {
+        // The panel has no simple mode. Switching the campaign to advanced mode also makes the combat GUI show the ship
+        // modes set here, which simple mode hides.
+        Settings.isAdvancedMode = true
         rebuild()
     }
 
