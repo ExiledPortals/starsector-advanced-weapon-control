@@ -9,8 +9,11 @@ import com.fs.starfarer.api.fleet.FleetMemberAPI
 import com.fs.starfarer.api.loading.WeaponGroupSpec
 import kotlin.math.roundToInt
 
-fun groupAsString(group: WeaponGroupSpec, sh: FleetMemberAPI, includeCount: Boolean = true): String {
-    return weaponNamesWithCount(group, sh.variant, includeCount).toString()
+fun groupAsString(group: WeaponGroupSpec, sh: FleetMemberAPI, includeCount: Boolean = true): String =
+    groupAsString(group, sh.variant, includeCount)
+
+fun groupAsString(group: WeaponGroupSpec, variant: ShipVariantAPI, includeCount: Boolean = true): String {
+    return weaponNamesWithCount(group, variant, includeCount).toString()
 }
 
 fun groupWeaponSummary(group: WeaponGroupSpec, variant: ShipVariantAPI): String {

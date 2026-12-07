@@ -37,7 +37,8 @@ class GunneryContext(val ship: ShipAPI, val member: FleetMemberAPI, val variant:
         return groupWeaponSummary(group, variant)
     }
 
-    private fun storedTags(groupIndex: Int): List<String> = loadPersistentTags(shipId, member, groupIndex, loadoutIndex)
+    // Keyed by the working variant: in the weapon groups dialog its groups can differ from the member's saved variant.
+    private fun storedTags(groupIndex: Int): List<String> = loadPersistentTags(shipId, member, groupIndex, loadoutIndex, variant)
 
     /**
      * The group's tags that its current weapons can use. Stored tags the weapons can't use (a PD tag after the IPDA hull
@@ -48,7 +49,7 @@ class GunneryContext(val ship: ShipAPI, val member: FleetMemberAPI, val variant:
 
     fun toggleTag(groupIndex: Int, tag: String) {
         val tags = storedTags(groupIndex)
-        persistTags(shipId, member, groupIndex, loadoutIndex, if (tag in tags) tags - tag else tags + tag)
+        persistTags(shipId, member, groupIndex, loadoutIndex, if (tag in tags) tags - tag else tags + tag, variant)
     }
 
     fun unavailableReason(groupIndex: Int, tag: String): String? {
