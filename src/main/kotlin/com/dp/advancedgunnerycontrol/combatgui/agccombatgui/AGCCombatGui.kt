@@ -1,6 +1,7 @@
 package com.dp.advancedgunnerycontrol.combatgui.agccombatgui
 
 
+import com.dp.advancedgunnerycontrol.settings.Loadouts
 import org.magiclib.combatgui.MagicCombatGuiBase
 import org.magiclib.combatgui.MagicCombatRenderShapes.Highlight
 import org.magiclib.combatgui.MagicCombatRenderShapes.renderHighlights
@@ -93,8 +94,7 @@ class AGCCombatGui(private val ship: ShipAPI, private val campaignMode: Boolean 
         }
         val cycleLoadoutAction = object : MagicCombatButtonAction {
             override fun execute() {
-                Values.storageIndex =
-                    if (Values.storageIndex < Settings.maxLoadouts() - 1) Values.storageIndex + 1 else 0
+                Values.storageIndex = Loadouts.next(Values.storageIndex)
                 updateCycleLoadoutInfo()
                 refreshButtons()
                 reloadAllShips(Values.storageIndex)

@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.gui.actions
 
+import com.dp.advancedgunnerycontrol.settings.Loadouts
 import com.dp.advancedgunnerycontrol.gui.AGCGUI
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
 import com.dp.advancedgunnerycontrol.settings.Settings
@@ -68,10 +69,7 @@ abstract class GUIAction(protected var attributes: GUIAttributes) {
         }
     }
 
-    protected fun lastIndex(): Int {
-        if (currentLoadout == 0) return Settings.maxLoadouts() - 1
-        return currentLoadout - 1
-    }
+    protected fun lastIndex(): Int = Loadouts.previous(currentLoadout)
 
     protected fun nameSuffix(allLoadouts: Boolean = true, wholeFleet: Boolean = true) : String {
         var toReturn = ""

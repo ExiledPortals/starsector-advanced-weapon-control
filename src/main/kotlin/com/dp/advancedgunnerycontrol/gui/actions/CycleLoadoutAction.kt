@@ -1,12 +1,13 @@
 package com.dp.advancedgunnerycontrol.gui.actions
 
+import com.dp.advancedgunnerycontrol.settings.Loadouts
 import com.dp.advancedgunnerycontrol.gui.AGCGUI.Companion.storageIndex
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
 import com.dp.advancedgunnerycontrol.settings.Settings
 
 class CycleLoadoutAction(attributes: GUIAttributes) : GUIAction(attributes) {
     override fun execute() {
-        storageIndex = if (storageIndex < Settings.maxLoadouts() - 1) storageIndex + 1 else 0
+        storageIndex = Loadouts.next(storageIndex)
     }
 
     override fun getTooltip(): String {
