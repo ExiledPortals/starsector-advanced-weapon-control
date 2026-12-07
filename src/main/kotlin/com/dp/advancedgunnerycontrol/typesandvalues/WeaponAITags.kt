@@ -363,7 +363,7 @@ val tagIncompatibility = mapOf(
         "ShieldsOff"
     ),
     "NoFighters" to listOf("Fighter", "Opportunist"),
-    "CnsrvPDAmmo" to listOf("PD", "Fighter", "NoPD"),
+    "CnsrvPDAmmo" to listOf("PD", "Fighter", "NoPD", "Opportunist"),
     "Opportunist" to listOf("Fighter", "PD", "NoFighters", "PD(Flx>N%)", "PrioritisePD", "CnsrvPDAmmo", "NoMissiles"),
     "PD(Flx>N%)" to listOf("Fighter", "Opportunist", "NoPD", "PD", "BigShips", "SmallShips"),
     "SmallShips" to listOf("BigShips", "PD", "Fighter", "PD(Flx>N%)", "PrioritisePD"),
