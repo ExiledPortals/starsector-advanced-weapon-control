@@ -12,6 +12,14 @@ open class CustomShipAI(
     protected val commanders: List<ShipCommandGenerator>
 ) : ShipAIPlugin {
 
+    companion object {
+        /** Thrust and turning: the commands that ship modes resolve between themselves before the game sees them. */
+        private val MOVEMENT_COMMANDS = setOf(
+            ShipCommand.ACCELERATE, ShipCommand.ACCELERATE_BACKWARDS, ShipCommand.DECELERATE,
+            ShipCommand.TURN_LEFT, ShipCommand.TURN_RIGHT, ShipCommand.STRAFE_LEFT, ShipCommand.STRAFE_RIGHT
+        )
+    }
+
     private var fleetingCommands: MutableList<ShipCommandWrapper> = mutableListOf()
     private var fleetingBlockCommands: MutableSet<ShipCommand> = mutableSetOf()
 
@@ -61,10 +69,11 @@ open class CustomShipAI(
      * Gives the ship modes' commands and blocks for this frame.
      *
      * The game applies a block to every command of that type in the frame, whoever gave it and in whatever order, so
-     * one mode's block would delete another mode's command (Charge blocks backing off, StayAway blocks accelerating:
-     * together the ship got no thrust at all). Conflicts are resolved here first: weapon tag commands, then the modes
-     * in their listed order, each dropping commands that an earlier one blocked, and no block is passed on for a type
-     * a mode is giving. The game AI's commands of a blocked type are still dropped.
+     * one mode's movement block would delete another mode's movement command (Charge blocks backing off, StayAway blocks
+     * accelerating: together the ship got no thrust at all). Movement conflicts are resolved here first: weapon tag
+     * commands, then the modes in their listed order, each dropping movement commands an earlier one blocked, and no
+     * movement block is passed on for a type a mode is giving. Every other block goes to the game as it is, so modes like
+     * NeverVent, NoSystem and ShieldsUp win over any command of that type, as they always did.
      */
     protected fun advanceImpl(p0: Float) {
         val commandsByCommander = commanders.map { it.generateCommands() }
@@ -76,14 +85,16 @@ open class CustomShipAI(
         fleetingBlockCommands.clear()
 
         val accepted = mutableListOf<ShipCommandWrapper>()
-        val blocked = mutableSetOf<ShipCommand>()
+        val blockedMovement = mutableSetOf<ShipCommand>()
+        val otherBlocks = mutableSetOf<ShipCommand>()
         sources.forEach { (commands, blocks) ->
-            commands.filterTo(accepted) { it.command !in blocked }
-            blocked += blocks
+            commands.filterTo(accepted) { it.command !in blockedMovement }
+            blocks.forEach { if (it in MOVEMENT_COMMANDS) blockedMovement += it else otherBlocks += it }
         }
         val given = accepted.map { it.command }.toSet()
         accepted.forEach { ship.giveCommand(it.command, it.position, it.index) }
-        (blocked - given).forEach { ship.blockCommandForOneFrame(it) }
+        (blockedMovement - given).forEach { ship.blockCommandForOneFrame(it) }
+        otherBlocks.forEach { ship.blockCommandForOneFrame(it) }
 
         if (commanders.any { it.shouldReevaluate() }) forceCircumstanceEvaluation()
     }

@@ -9,6 +9,7 @@ import com.dp.advancedgunnerycontrol.weaponais.SpecificAIPluginBase;
 import com.dp.advancedgunnerycontrol.weaponais.TagBasedAI;
 import com.dp.advancedgunnerycontrol.weaponais.shipais.ChargeShipAI;
 import com.dp.advancedgunnerycontrol.weaponais.shipais.CustomShipAI;
+import com.dp.advancedgunnerycontrol.weaponais.shipais.NeverVentAI;
 import com.dp.advancedgunnerycontrol.weaponais.shipais.ShipAIContainerKt;
 import com.dp.advancedgunnerycontrol.weaponais.shipais.ShipCommandGenerator;
 import com.dp.advancedgunnerycontrol.weaponais.shipais.ShipCommandWrapper;
@@ -48,7 +49,7 @@ final class Checks {
 
     static List<Check> all(CombatEngineAPI engine) {
         List<Check> checks = List.of(
-                new ModesAssign(), new CoopRespected(), new ModesConflict(), new NavigationTurns(),
+                new ModesAssign(), new CoopRespected(), new ModesConflict(), new NeverVentWins(), new NavigationTurns(),
                 new RetreatEnemyFromOtherMod(), new RetreatAlly(), new RetreatPlayer(),
                 new ArcTargeting(), new ChargeDecorative(), new AvoidPhase(), new AvoidShieldsAtFluxThreshold(), new ArmorEstimate());
         checks = new ArrayList<>(checks);
@@ -213,6 +214,33 @@ final class Checks {
             String detail = "two modes that block each other's thrust; forward-first ship speed along facing " + f(forwardSpeed)
                     + ", backward-first ship " + f(backwardSpeed) + " (old code: both about 0)";
             return forwardSpeed > 20f && backwardSpeed < -20f ? Result.pass(detail) : Result.fail(detail);
+        }
+    }
+
+    // NeverVent wins over a vent command from a mode listed before it (blocks other than movement are not reordered)
+    static final class NeverVentWins extends Check {
+        ShipAPI ship;
+        float start;
+
+        NeverVentWins() { super("never-vent-wins", 10f); }
+
+        @Override Result tick(float t, float dt) {
+            if (ship == null) {
+                ship = spawn(TEST_HULL, 0, site(3500f, -1500f), 90f);
+                return null;
+            }
+            if (t < SETTLE) return null;
+            if (stage == 0) {
+                ship.getFluxTracker().setCurrFlux(ship.getMaxFlux() * 0.5f);
+                ship.setShipAI(new CustomShipAI(new IdleAI(), ship,
+                        List.of(new FixedGenerator(ship, ShipCommand.VENT_FLUX), new NeverVentAI(ship))));
+                start = t;
+                stage = 1;
+                return null;
+            }
+            if (ship.getFluxTracker().isVenting()) return Result.fail("the ship vented although NeverVent was assigned");
+            if (t < start + 2f) return null;
+            return Result.pass("Vent listed before NeverVent: no venting in 2 s at flux " + f(ship.getFluxLevel()));
         }
     }
 
