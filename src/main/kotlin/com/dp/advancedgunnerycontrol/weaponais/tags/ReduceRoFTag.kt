@@ -19,13 +19,13 @@ class ReduceRoFTag(weapon: WeaponAPI, factor: Float) : WeaponAITagBase(weapon) {
         if (weapon.isFiring) lastFiredAt = now
     }
 
-    // Only the timing of shots changes, so whatever the vanilla AI targets is fine.
-    override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = true
+    // As originally designed, the weapon always uses AGC's own target selection, which keeps non-PD weapons off missiles.
+    override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = false
 
     override fun shouldFire(solution: FiringSolution): Boolean {
         if (weapon.isFiring) lastFiredAt = now
         return now - lastFiredAt > totalCooldown
     }
 
-    override fun isBaseAiOverridable(): Boolean = false
+    override fun isBaseAiOverridable(): Boolean = true
 }
