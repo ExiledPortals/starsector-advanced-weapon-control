@@ -60,7 +60,10 @@ class AGCRestoreWeaponCompGlobalTags: BaseCommand{
         }
         val (file, loadout) = parseArgs(args)
         val override = splitArgs(args).getOrNull(2) == "override"
-        restoreWeaponCompGlobalTagsFromFile(file, loadout, override)
+        if(!restoreWeaponCompGlobalTagsFromFile(file, loadout, override)){
+            Console.showMessage("Could not read $file (see starsector.log). Nothing was changed.")
+            return BaseCommand.CommandResult.ERROR
+        }
         Console.showMessage("Successfully loaded loadout $loadout from $file")
         if(Settings.tagStorageByWeaponComposition[loadout].modesByShip["Global"]?.isEmpty() != false){
             Console.showMessage("Warning: Loaded empty tag set. Please make sure the given file exists.")

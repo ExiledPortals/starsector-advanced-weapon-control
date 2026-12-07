@@ -264,8 +264,9 @@ fun backupWeaponCompGlobalTagsToFile(file: String = Values.WEAPON_COMP_GLOBAL_TA
     saveJsonMapAsFile(file, Settings.tagStorageByWeaponComposition[loadoutIndex].modesByShip[WEAPON_COMP_GLOBAL_KEY] ?: emptyMap())
 }
 
-fun restoreWeaponCompGlobalTagsFromFile(file: String = Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME, loadoutIndex: Int = Values.storageIndex, override: Boolean = false){
-    val data = readJsonMapFromFile(file)
+/** Returns false, changing nothing, if the file can't be parsed. */
+fun restoreWeaponCompGlobalTagsFromFile(file: String = Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME, loadoutIndex: Int = Values.storageIndex, override: Boolean = false): Boolean{
+    val data = readJsonMapFromFile(file) ?: return false
     if(override){
         Settings.tagStorageByWeaponComposition[loadoutIndex].modesByShip[WEAPON_COMP_GLOBAL_KEY]?.clear()
     }
@@ -275,6 +276,7 @@ fun restoreWeaponCompGlobalTagsFromFile(file: String = Values.WEAPON_COMP_GLOBAL
     data.forEach{ (k, v) ->
         Settings.tagStorageByWeaponComposition[loadoutIndex].modesByShip[WEAPON_COMP_GLOBAL_KEY]?.set(k, v.toSet().toList())
     }
+    return true
 }
 
 fun getWeaponGroupIndex(weapon: WeaponAPI): Int {
