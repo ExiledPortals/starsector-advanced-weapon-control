@@ -284,98 +284,27 @@ fun tagNameToRegexName(tag: String): String {
     }
 }
 
-val tagIncompatibility = mapOf(
-    "PD" to listOf(
-        "Fighter",
-        "Opportunist",
-        "NoPD",
-        "PD(Flx>N%)",
-        "BigShips",
-        "SmallShips",
-        "CnsrvPDAmmo",
-        "PrioritisePD"
-    ),
-    "PrioritisePD" to listOf("Opportunist", "NoPD", "BigShips", "SmallShips", "Fighter", "PD"),
-    "Fighter" to listOf(
-        "PD",
-        "NoFighters",
-        "Opportunist",
-        "NoPD",
-        "PD(Flx>N%)",
-        "BigShips",
-        "SmallShips",
-        "PrioritisePD",
-        "CnsrvPDAmmo",
-    ),
-    "NoPD" to listOf("PD", "Fighter", "PD(Flx>N%)", "PrioritisePD", "CnsrvPDAmmo"),
-    "ShieldsOff" to listOf(
-        "AvoidShields",
-        "TargetShields",
-        "TgtShields+",
-        "AvdShields+",
-        "AvdShieldsFT",
-        "TgtShieldsFT"
-    ),
-    "AvoidShields" to listOf(
-        "TargetShields",
-        "TgtShields+",
-        "AvdShields+",
-        "AvdShieldsFT",
-        "TgtShieldsFT",
-        "ShieldsOff"
-    ),
-    "TargetShields" to listOf(
-        "AvoidShields",
-        "AvdShields+",
-        "TgtShields+",
-        "AvdShieldsFT",
-        "TgtShieldsFT",
-        "ShieldsOff"
-    ),
-    "TgtShields+" to listOf(
-        "AvoidShields",
-        "AvdShields+",
-        "TargetShields",
-        "AvdShieldsFT",
-        "TgtShieldsFT",
-        "ShieldsOff"
-    ),
-    "AvdShields+" to listOf(
-        "TargetShields",
-        "TgtShields+",
-        "AvoidShields",
-        "AvdShieldsFT",
-        "TgtShieldsFT",
-        "ShieldsOff"
-    ),
-    "AvdShieldsFT" to listOf(
-        "AvoidShields",
-        "AvdShields+",
-        "TargetShields",
-        "TgtShields+",
-        "TgtShieldsFT",
-        "ShieldsOff"
-    ),
-    "TgtShieldsFT" to listOf(
-        "AvoidShields",
-        "AvdShields+",
-        "TargetShields",
-        "TgtShields+",
-        "AvdShieldsFT",
-        "ShieldsOff"
-    ),
-    "NoFighters" to listOf("Fighter", "Opportunist"),
-    "CnsrvPDAmmo" to listOf("PD", "Fighter", "NoPD", "Opportunist"),
-    "Opportunist" to listOf("Fighter", "PD", "NoFighters", "PD(Flx>N%)", "PrioritisePD", "CnsrvPDAmmo", "NoMissiles"),
-    "PD(Flx>N%)" to listOf("Fighter", "Opportunist", "NoPD", "PD", "BigShips", "SmallShips"),
-    "SmallShips" to listOf("BigShips", "PD", "Fighter", "PD(Flx>N%)", "PrioritisePD"),
-    "BigShips" to listOf("SmallShips", "PD", "Fighter", "PD(Flx>N%)", "PrioritisePD"),
-    "NoMissiles" to listOf("Opportunist"),
-    "TargetPhase" to listOf("AvoidPhased"),
-    "AvoidPhased" to listOf("TargetPhase"),
-    "PrioHealthy" to listOf("PrioWounded"),
-    "PrioWounded" to listOf("PrioHealthy")
-)
+// Each conflict is declared once and applies both ways, so adding a tag before or after another gives the same result.
+private infix fun String.conflictsWith(others: List<String>): List<Pair<String, String>> = others.map { this to it }
+
+private fun exclusiveGroup(vararg tags: String): List<Pair<String, String>> =
+    tags.flatMap { first -> tags.filter { it != first }.map { first to it } }
+
+private val tagConflicts: List<Pair<String, String>> =
+    exclusiveGroup("ShieldsOff", "AvoidShields", "TargetShields", "TgtShields+", "AvdShields+", "AvdShieldsFT", "TgtShieldsFT") +
+    exclusiveGroup("TargetPhase", "AvoidPhased") +
+    exclusiveGroup("PrioHealthy", "PrioWounded") +
+    exclusiveGroup("BigShips", "SmallShips") +
+    ("PD" conflictsWith listOf("Fighter", "Opportunist", "NoPD", "PD(Flx>N%)", "BigShips", "SmallShips", "CnsrvPDAmmo", "PrioritisePD")) +
+    ("Fighter" conflictsWith listOf("NoFighters", "Opportunist", "NoPD", "PD(Flx>N%)", "BigShips", "SmallShips", "PrioritisePD", "CnsrvPDAmmo")) +
+    ("PrioritisePD" conflictsWith listOf("Opportunist", "NoPD", "BigShips", "SmallShips")) +
+    ("NoPD" conflictsWith listOf("PD(Flx>N%)", "CnsrvPDAmmo")) +
+    ("Opportunist" conflictsWith listOf("NoFighters", "PD(Flx>N%)", "CnsrvPDAmmo", "NoMissiles")) +
+    ("PD(Flx>N%)" conflictsWith listOf("BigShips", "SmallShips"))
+
+/** For each tag (with thresholds replaced by N, see [tagNameToRegexName]), the tags it can't be combined with. */
+val tagIncompatibility: Map<String, List<String>> = (tagConflicts + tagConflicts.map { (a, b) -> b to a })
+    .groupBy({ it.first }, { it.second }).mapValues { (_, others) -> others.distinct() }
 
 data class TagIncompatability(
     val isIncompatible: Boolean,
