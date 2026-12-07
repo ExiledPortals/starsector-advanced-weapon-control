@@ -38,16 +38,20 @@ class WeaponGroupDialogExtension(private val dialog: WeaponGroupDialogV2, privat
     }
 
     fun restoreVanilla() {
-        gunneryPanel?.dispose()
-        gunneryPanel = null
-        shipPreview?.dispose()
-        shipPreview = null
+        disposeGunneryViews()
         toggleButton.remove()
         if (phase == DialogPhase.COLLAPSED) return
         vanillaParts.showGroupTable()
         panels.resize(originalWidth, originalHeight)
         vanillaParts.fitTitleToDialogWidth(originalWidth)
         phase = DialogPhase.COLLAPSED
+    }
+
+    private fun disposeGunneryViews() {
+        gunneryPanel?.dispose()
+        gunneryPanel = null
+        shipPreview?.dispose()
+        shipPreview = null
     }
 
     private fun keepAllWeaponGroups() {
@@ -69,10 +73,7 @@ class WeaponGroupDialogExtension(private val dialog: WeaponGroupDialogV2, privat
     }
 
     private fun startCollapsing() {
-        gunneryPanel?.dispose()
-        gunneryPanel = null
-        shipPreview?.dispose()
-        shipPreview = null
+        disposeGunneryViews()
         phase = DialogPhase.COLLAPSING
         toggleButton.show(false)
     }
