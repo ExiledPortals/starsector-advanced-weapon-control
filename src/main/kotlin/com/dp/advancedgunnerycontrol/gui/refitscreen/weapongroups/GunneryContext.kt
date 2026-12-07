@@ -7,6 +7,7 @@ import com.dp.advancedgunnerycontrol.typesandvalues.isIncompatibleWithExistingTa
 import com.dp.advancedgunnerycontrol.typesandvalues.loadPersistedShipModes
 import com.dp.advancedgunnerycontrol.typesandvalues.persistShipModes
 import com.dp.advancedgunnerycontrol.typesandvalues.shouldTagBeDisabled
+import com.dp.advancedgunnerycontrol.typesandvalues.withTagAdded
 import com.dp.advancedgunnerycontrol.utils.generateUniversalFleetMemberId
 import com.dp.advancedgunnerycontrol.utils.loadPersistentTags
 import com.dp.advancedgunnerycontrol.utils.persistTags
@@ -50,7 +51,8 @@ class GunneryContext(val shipId: String, val member: FleetMemberAPI, val variant
 
     fun toggleTag(groupIndex: Int, tag: String) {
         val tags = storedTags(groupIndex)
-        persistTags(shipId, member, groupIndex, loadoutIndex, if (tag in tags) tags - tag else tags + tag, variant)
+        val newTags = if (tag in tags) tags - tag else withTagAdded(groupIndex, variant, tags, tag)
+        persistTags(shipId, member, groupIndex, loadoutIndex, newTags, variant)
     }
 
     fun unavailableReason(groupIndex: Int, tag: String): String? {

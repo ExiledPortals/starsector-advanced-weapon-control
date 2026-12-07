@@ -287,6 +287,18 @@ fun isIncompatibleWithExistingTags(tag: String, existingTags: List<String>): Tag
     return TagIncompatability(false, null)
 }
 
+/**
+ * [storedTags] with [tag] added. Stored tags the group's weapons can't use stay stored but hidden, so the conflict check
+ * never sees them; any of those that conflict with [tag] are dropped, or they would apply alongside it once the weapons
+ * can use them again.
+ */
+fun withTagAdded(groupIndex: Int, variant: ShipVariantAPI, storedTags: List<String>, tag: String): List<String> {
+    val hiddenConflicts = storedTags.filter {
+        shouldTagBeDisabled(groupIndex, variant, it) && isIncompatibleWithExistingTags(tag, listOf(it)).isIncompatible
+    }
+    return storedTags - hiddenConflicts.toSet() + tag
+}
+
 fun createTags(names: List<String>, weapon: WeaponAPI): List<WeaponAITagBase> {
     return names.mapNotNull { createTag(it, weapon) }.filter { it.isValid() }
 }

@@ -5,6 +5,7 @@ import com.dp.advancedgunnerycontrol.typesandvalues.TagListView
 import com.dp.advancedgunnerycontrol.typesandvalues.getTagTooltip
 import com.dp.advancedgunnerycontrol.typesandvalues.isIncompatibleWithExistingTags
 import com.dp.advancedgunnerycontrol.typesandvalues.shouldTagBeDisabled
+import com.dp.advancedgunnerycontrol.typesandvalues.withTagAdded
 import com.dp.advancedgunnerycontrol.utils.loadPersistentTags
 import com.dp.advancedgunnerycontrol.utils.persistTags
 import com.fs.starfarer.api.fleet.FleetMemberAPI
@@ -93,8 +94,7 @@ class TagButton(var ship: FleetMemberAPI, var group: Int, tag: String, button: B
     }
 
     override fun onActivate() {
-        val tags = loadPersistentTags(ship.id, ship, group, AGCGUI.storageIndex).toMutableList()
-        tags.add(associatedValue)
-        persistTags(ship.id, ship, group, AGCGUI.storageIndex, tags)
+        val tags = loadPersistentTags(ship.id, ship, group, AGCGUI.storageIndex)
+        persistTags(ship.id, ship, group, AGCGUI.storageIndex, withTagAdded(group, ship.variant, tags, associatedValue))
     }
 }
