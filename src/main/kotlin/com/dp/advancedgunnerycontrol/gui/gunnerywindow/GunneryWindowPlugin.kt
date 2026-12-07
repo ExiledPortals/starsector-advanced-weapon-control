@@ -1,24 +1,14 @@
 package com.dp.advancedgunnerycontrol.gui.gunnerywindow
 
 import com.dp.advancedgunnerycontrol.gui.NewGuiFallback
+import com.dp.advancedgunnerycontrol.gui.fillRectangle
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin
 import com.fs.starfarer.api.input.InputEventAPI
 import com.fs.starfarer.api.ui.CustomPanelAPI
 import org.lwjgl.input.Keyboard
-import org.lwjgl.opengl.GL11
 
 private const val BACKDROP_ALPHA = 0.96f
 private const val DIM_ALPHA = 0.55f
-
-private fun fillRectangle(x: Float, y: Float, width: Float, height: Float, red: Float, green: Float, blue: Float, alpha: Float) {
-    GL11.glPushAttrib(GL11.GL_ENABLE_BIT or GL11.GL_CURRENT_BIT or GL11.GL_COLOR_BUFFER_BIT)
-    GL11.glDisable(GL11.GL_TEXTURE_2D)
-    GL11.glEnable(GL11.GL_BLEND)
-    GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA)
-    GL11.glColor4f(red, green, blue, alpha)
-    GL11.glRectf(x, y, x + width, y + height)
-    GL11.glPopAttrib()
-}
 
 class GunneryWindowPlugin(private val onCloseRequested: () -> Unit) : BaseCustomUIPanelPlugin() {
     var window: GunneryWindow? = null

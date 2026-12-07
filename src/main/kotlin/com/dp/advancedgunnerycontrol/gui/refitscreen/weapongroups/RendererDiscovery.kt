@@ -6,8 +6,8 @@ import com.dp.advancedgunnerycontrol.utils.declaredMethods
 import com.dp.advancedgunnerycontrol.utils.floatType
 import com.dp.advancedgunnerycontrol.utils.gameLookup
 import com.dp.advancedgunnerycontrol.utils.intType
-import com.dp.advancedgunnerycontrol.utils.loadGameClass
 import com.dp.advancedgunnerycontrol.utils.signature
+import com.dp.advancedgunnerycontrol.utils.tryLoadGameClass
 import com.dp.advancedgunnerycontrol.utils.voidType
 import com.fs.graphics.Sprite
 import com.fs.starfarer.api.combat.WeaponAPI
@@ -49,7 +49,7 @@ class DiscoveredRenderers(val textureType: Class<*>, val lineRenderer: LineRende
 
 fun discoverRenderers(): DiscoveredRenderers? {
     val textureType = findTextureType() ?: return null
-    val candidates = candidateClassNames.mapNotNull { loadOrNull(RENDERERS_PACKAGE + it) }
+    val candidates = candidateClassNames.mapNotNull { tryLoadGameClass(RENDERERS_PACKAGE + it) }
     val lineRenderer = candidates.mapNotNull { lineRendererIn(it, textureType) }.singleOrNull() ?: return null
     val mountRing = candidates.mapNotNull { mountRingIn(it) }.singleOrNull() ?: return null
     return DiscoveredRenderers(textureType, lineRenderer, mountRing)
@@ -59,16 +59,6 @@ fun findTextureType(): Class<*>? {
     return declaredMethods(Sprite::class.java)
         .singleOrNull { it.name == TEXTURE_GETTER && it.parameterTypes.isEmpty() }
         ?.returnType
-}
-
-private fun loadOrNull(className: String): Class<*>? {
-    return try {
-        loadGameClass(className)
-    } catch (exception: ReflectiveOperationException) {
-        null
-    } catch (error: LinkageError) {
-        null
-    }
 }
 
 private fun lineRendererIn(type: Class<*>, textureType: Class<*>): LineRendererMembers? {

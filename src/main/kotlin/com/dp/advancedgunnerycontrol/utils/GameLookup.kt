@@ -8,6 +8,15 @@ val gameLookup: MethodHandles.Lookup = MethodHandles.lookup()
 
 fun loadGameClass(name: String): Class<*> = Class.forName(name, false, Ship::class.java.classLoader)
 
+/** The game class with this name, or null if this game version doesn't have it or it can't be loaded. */
+fun tryLoadGameClass(name: String): Class<*>? = try {
+    loadGameClass(name)
+} catch (exception: ReflectiveOperationException) {
+    null
+} catch (error: LinkageError) {
+    null
+}
+
 fun signature(returnType: Class<*>, vararg parameterTypes: Class<*>): MethodType {
     return MethodType.methodType(returnType, parameterTypes.toList())
 }

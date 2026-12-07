@@ -2,7 +2,7 @@ package com.dp.advancedgunnerycontrol.gui
 
 import com.dp.advancedgunnerycontrol.gui.gunnerywindow.RefitAdvanceFlag
 import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.GameRenderers
-import com.dp.advancedgunnerycontrol.utils.loadGameClass
+import com.dp.advancedgunnerycontrol.utils.tryLoadGameClass
 import com.fs.starfarer.api.Global
 
 private val requiredGameClasses = listOf(
@@ -31,19 +31,8 @@ private val compatibilityChecks = listOf(
 )
 
 private fun findMissingGameClasses(): String? {
-    val missing = requiredGameClasses.filterNot { isLoadable(it) }
+    val missing = requiredGameClasses.filter { tryLoadGameClass(it) == null }
     return if (missing.isEmpty()) null else "missing ${missing.joinToString()}"
-}
-
-private fun isLoadable(className: String): Boolean {
-    return try {
-        loadGameClass(className)
-        true
-    } catch (exception: ReflectiveOperationException) {
-        false
-    } catch (error: LinkageError) {
-        false
-    }
 }
 
 object GameCompatibilityCheck {

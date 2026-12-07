@@ -1,5 +1,8 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups
 
+import com.dp.advancedgunnerycontrol.gui.containsPoint
+import com.dp.advancedgunnerycontrol.gui.interfaceMouseX
+import com.dp.advancedgunnerycontrol.gui.interfaceMouseY
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.utils.loadAllTags
 import com.fs.starfarer.api.Global
@@ -36,9 +39,7 @@ class GunneryPanel(
         val area = panel?.position ?: return emptyList()
         val mouseX = interfaceMouseX()
         val mouseY = interfaceMouseY()
-        val isInScrollingArea = mouseX >= area.x && mouseX <= area.x + area.width &&
-            mouseY >= area.y && mouseY <= area.y + area.height - headerBottom
-        if (!isInScrollingArea) return emptyList()
+        if (!area.containsPoint(mouseX, mouseY, topInset = headerBottom)) return emptyList()
         val groupIndex = clickTargets.hoveredGroup(mouseX, mouseY) ?: return emptyList()
         return context.groupSpec(groupIndex)?.slots.orEmpty()
     }
