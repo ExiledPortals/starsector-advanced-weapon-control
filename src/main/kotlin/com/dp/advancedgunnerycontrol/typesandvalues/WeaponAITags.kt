@@ -302,9 +302,10 @@ fun applySuggestedModes(
     val groups = variant.weaponGroups
 
     groups.forEachIndexed { index, group ->
-        if(allowOverriding || loadPersistentTags(id, ship, index, storageIndex).isEmpty()){
+        // keyed by the same variant the groups come from, which in the weapon groups dialog is its working copy
+        if(allowOverriding || loadPersistentTags(id, ship, index, storageIndex, variant).isEmpty()){
             val weaponID = group.slots?.firstOrNull()?.let { variant.getWeaponId(it) } ?: ""
-            persistTags(id, ship, index, storageIndex, getSuggestedModesForWeaponId(weaponID))
+            persistTags(id, ship, index, storageIndex, getSuggestedModesForWeaponId(weaponID), variant)
         }
     }
 }
