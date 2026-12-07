@@ -19,7 +19,7 @@ class AGCHotloadTags : BaseCommand {
 
 fun parseArgs(args: String): Pair<String, Int>{
     val argsList = splitArgs(args)
-    var file = Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME
+    var file: String? = null
     var loadout = Values.storageIndex
     if(argsList.isNotEmpty()){
         file = argsList[0]
@@ -36,7 +36,8 @@ fun parseArgs(args: String): Pair<String, Int>{
         Console.showMessage("Second argument must be an Integer between 0 and ${Settings.maxLoadouts() - 1}. Using current loadout instead")
         loadout = Values.storageIndex
     }
-    return Pair(file, loadout)
+    // without a file, use the loadout's own "share tags between campaigns" file
+    return Pair(file ?: sharedWeaponCompGlobalTagsFile(loadout), loadout)
 }
 
 class AGCBackupWeaponCompGlobalTags: BaseCommand{
