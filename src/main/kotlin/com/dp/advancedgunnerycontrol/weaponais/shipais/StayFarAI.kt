@@ -3,6 +3,8 @@ package com.dp.advancedgunnerycontrol.weaponais.shipais
 import com.dp.advancedgunnerycontrol.weaponais.isEnemyOf
 import com.dp.advancedgunnerycontrol.weaponais.deploymentPoints
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.PointNavigator
+import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.DangerSource
+import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.dangerSourcesOf
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.evaluateDangerAtPoint
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.findSafePoint
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.getInvertedCommands
@@ -53,7 +55,7 @@ class StayFarAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
         intervalTracker.advance(1f)
         if(intervalTracker.intervalElapsed() || point == null){
             point = findSafePoint(ship)
-            val enemies = CombatUtils.getShipsWithinRange(ship.location, 3000f).filter { isEnemyOf(ship, it) }
+            val enemies = dangerSourcesOf(CombatUtils.getShipsWithinRange(ship.location, 3000f).filter { isEnemyOf(ship, it) })
             currentDanger = evaluateDangerAtPoint(ship.location, enemies)
             shouldGoBackwards = (currentDanger > goBackwardsDanger) && isBackwardsSafer(enemies)
         }
@@ -76,7 +78,7 @@ class StayFarAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
         return commandsToBlock
     }
 
-    private fun isBackwardsSafer(enemies: List<ShipAPI>): Boolean{
+    private fun isBackwardsSafer(enemies: List<DangerSource>): Boolean{
         val toPoint = vecToPoint ?: return false
         if (toPoint.lengthSquared() < 1f) return false
         // probe 1000 units toward the safe point

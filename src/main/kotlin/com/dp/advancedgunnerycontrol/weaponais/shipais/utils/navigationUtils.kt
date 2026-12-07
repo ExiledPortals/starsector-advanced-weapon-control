@@ -22,9 +22,9 @@ const val EXPLORATION_RAY_SEGMENT_LENGTH = EXPLORATION_RAY_LENGTH / NUMBER_OF_EX
 const val POINT_SAFETY_EVAL_RANGE_MARGIN = 1000f
 
 fun findSafePoint(ship: ShipAPI): Vector2f?{
-    val enemies = CombatUtils.getShipsWithinRange(ship.location, SP_SCAN_RANGE).filter { isEnemyOf(ship, it) }
+    val enemies = dangerSourcesOf(CombatUtils.getShipsWithinRange(ship.location, SP_SCAN_RANGE).filter { isEnemyOf(ship, it) })
     // create a list with star pattern of trajectories (lists of points) around current location
-    val possibleTrajectories = (0..NUMBER_OF_EXPLORATION_RAYS).map { i ->
+    val possibleTrajectories = (0 until NUMBER_OF_EXPLORATION_RAYS).map { i ->
         val direction = Misc.getUnitVectorAtDegreeAngle(i.toFloat() / NUMBER_OF_EXPLORATION_RAYS.toFloat() * 360f)
         (0..NUMBER_OF_EXPLORATION_POINTS_PER_RAY).map { n ->
             val l = n.toFloat() * EXPLORATION_RAY_SEGMENT_LENGTH
@@ -36,20 +36,26 @@ fun findSafePoint(ship: ShipAPI): Vector2f?{
     }?.last()
 }
 
+/** What [evaluateDangerAtPoint] needs to know about an enemy, worked out once rather than for every point it rates. */
+class DangerSource(val location: Vector2f, val averageRange: Float, val deploymentPoints: Float)
+
+fun dangerSourcesOf(enemies: List<ShipAPI>): List<DangerSource> = enemies.map { enemy ->
+    val averageRange = (enemy.allWeapons?.map { (it?.range ?: 1f) * (it?.sizeAsFloat() ?: 1f) }?.sum() ?: 1f) /
+            (enemy.allWeapons?.map { it?.sizeAsFloat() ?: 1f }?.sum() ?: 1f)
+    DangerSource(enemy.location, averageRange, enemy.deploymentPoints())
+}
+
 /**
  * returns a value roughly equal to the sum of the ordinance points of enemies, adjusted by distance to that point
  * the danger value for an individual ship is roughly 0~2 times its DP
  */
-fun evaluateDangerAtPoint(point: Vector2f, enemies: List<ShipAPI>, rangeSafetyMargin: Float = POINT_SAFETY_EVAL_RANGE_MARGIN ): Float{
-    return enemies.associateWith { enemy ->
-         (enemy.allWeapons?.map { (it?.range ?: 1f) * (it?.sizeAsFloat() ?: 1f) }?.sum() ?: 1f) /
-                 (enemy.allWeapons?.map { it?.sizeAsFloat() ?: 1f }?.sum() ?: 1f)
-    }.filter { (enemy, avgRange) ->
-        (enemy.location - point).length() < rangeSafetyMargin + avgRange
-    }.map { (enemy, avgRange) ->
-        val dp = enemy.deploymentPoints()
+fun evaluateDangerAtPoint(point: Vector2f, enemies: List<DangerSource>, rangeSafetyMargin: Float = POINT_SAFETY_EVAL_RANGE_MARGIN): Float {
+    return enemies.filter { enemy ->
+        (enemy.location - point).length() < rangeSafetyMargin + enemy.averageRange
+    }.map { enemy ->
+        val avgRange = enemy.averageRange
         val distance = (enemy.location - point).length()
-        (dp + 0.5f) * (1000f / (distance + 1000f) + (avgRange + 1000f) / (avgRange + distance + 1000f))
+        (enemy.deploymentPoints + 0.5f) * (1000f / (distance + 1000f) + (avgRange + 1000f) / (avgRange + distance + 1000f))
     }.sum()
 }
 
