@@ -53,26 +53,8 @@ fun Vector2f.normaliseNoThrow(): Vector2f{
  * @return an approximated angular width in rad
  */
 fun computeWeaponConeExposureRad(weaponLoc: Vector2f, aimPoint: Vector2f, spreadDeg: Float, targetLoc: Vector2f, collRadius: Float): Float{
-    // all values in this code are normalized (e.g. widths are divided by distance)
-//    val dist = (weaponLoc - targetLoc).length() + 0.1f
-//    val targetWidth = collRadius / dist
-//    val weaponFacing = aimPoint - weaponLoc
-//    weaponFacing.normaliseNoThrow()
-//    val halfSpread = spreadDeg * degToRad / 2f
-//    val lateralOffsetRad = abs(angularDistanceFromLine(targetLoc, weaponLoc, weaponFacing))
-//    val widthOutsideCone = (lateralOffsetRad + targetWidth / 2f - halfSpread).coerceIn(0f, targetWidth)
-//    return minOf(targetWidth, targetWidth - widthOutsideCone, halfSpread * 2f)
     return PolarEntityInWeaponCone(weaponLoc, aimPoint, spreadDeg, targetLoc, collRadius).getUnobstructedLength()
 }
-
-fun computeWeaponConeExposureRadWithEclipsingEntity(weaponLoc: Vector2f, aimPoint: Vector2f, spreadDeg: Float,
-                                                    entityLoc: Vector2f, collRadius: Float, eclipsingLoc: Vector2f, eclipsingRadius: Float): Float{
-    val entity = PolarEntityInWeaponCone(weaponLoc, aimPoint, spreadDeg, entityLoc, collRadius)
-    val eclipsingEntity  = PolarEntityInWeaponCone(weaponLoc, aimPoint, spreadDeg, eclipsingLoc, eclipsingRadius)
-    entity.obstructWith(eclipsingEntity)
-    return entity.getUnobstructedLength()
-}
-
 data class PositionWithRadius(val location: Vector2f, val radius: Float)
 
 fun computeWeaponConeExposureForAllies(weaponLoc: Vector2f, aimPoint: Vector2f, spreadDeg: Float,
@@ -354,41 +336,6 @@ fun getTotalArmor(armor: ArmorGridAPI): Float {
         }
     }
     return sum * armor.maxArmorInCell
-}
-
-/**
- * effective ship radius measured in armor grid cells
- */
-fun computeEffectiveCellRadius(ship: ShipAPI, impactAngleDeg: Float): Float {
-    val angleOffset = abs(ship.facing - impactAngleDeg) * degToRad
-    val radius = ship.spriteAPI.height * abs(cos(angleOffset)) + ship.spriteAPI.width * abs(sin(angleOffset))
-    return radius / ship.armorGrid.cellSize
-}
-
-/**
- * ratio of inner (i.e. unreachable) armor grid cells to total cells from given direction
- */
-fun computeInnerCellRatio(ship: ShipAPI, impactAngleDeg: Float): Float {
-    val cellRadius = computeEffectiveCellRadius(ship, impactAngleDeg)
-    val relevantArmorDepth = 3f
-    if (cellRadius <= relevantArmorDepth) return 0f
-    return (cellRadius - relevantArmorDepth).pow(2) / cellRadius.pow(2)
-}
-
-fun computeOuterLayerArmorInImpactArea(
-    weapon: WeaponAPI,
-    ship: CombatEntityAPI,
-    predictedLocation: Vector2f? = null
-): Float {
-    if (ship !is ShipAPI) return 0f
-    val location = predictedLocation ?: ship.location
-    val arc = 10.0f
-    val impactAngle = degFromVector(location - weapon.location) - 180f
-    val armor = ship.getAverageArmorInSlice(impactAngle, arc)
-    val icr = computeInnerCellRatio(ship, impactAngle)
-    val maxArmor = ship.armorGrid.armorRating
-    val minArmor = maxArmor * icr
-    return max(0f, armor - minArmor) / (maxArmor - minArmor) * maxArmor
 }
 
 fun computeWeaponEffectivenessVsArmor(weapon: WeaponAPI, armor: Float): Float {
