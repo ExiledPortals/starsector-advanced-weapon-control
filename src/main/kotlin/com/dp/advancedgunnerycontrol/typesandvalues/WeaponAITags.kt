@@ -201,7 +201,7 @@ fun getTagTooltip(tag: String): String {
 
         rofRegex.matches(tag) -> "Reduces the rate of fire of the weapon by a factor of ${
             extractRegexThresholdAsPercentageString(
-                forceFireRegex, tag
+                rofRegex, tag
             )
         }. E.g. LowRoF(200%) makes the weapon shot half as often."
 
