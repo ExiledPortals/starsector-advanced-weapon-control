@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.weaponais.shipais
 
+import com.dp.advancedgunnerycontrol.weaponais.isEnemyOf
 import com.dp.advancedgunnerycontrol.weaponais.deploymentPoints
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.PointNavigator
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.evaluateDangerAtPoint
@@ -52,7 +53,7 @@ class StayFarAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
         intervalTracker.advance(1f)
         if(intervalTracker.intervalElapsed() || point == null){
             point = findSafePoint(ship)
-            val enemies = CombatUtils.getShipsWithinRange(ship.location, 3000f).filter { it.owner == 1 }
+            val enemies = CombatUtils.getShipsWithinRange(ship.location, 3000f).filter { isEnemyOf(ship, it) }
             currentDanger = evaluateDangerAtPoint(ship.location, enemies)
             shouldGoBackwards = (currentDanger > goBackwardsDanger) && isBackwardsSafer(enemies)
         }

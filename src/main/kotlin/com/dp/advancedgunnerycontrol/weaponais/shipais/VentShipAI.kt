@@ -1,5 +1,7 @@
 package com.dp.advancedgunnerycontrol.weaponais.shipais
 
+import com.dp.advancedgunnerycontrol.weaponais.NEUTRAL_OWNER
+import com.dp.advancedgunnerycontrol.weaponais.isEnemyOf
 import com.dp.advancedgunnerycontrol.weaponais.getAverageArmor
 import com.dp.advancedgunnerycontrol.weaponais.getMaxArmor
 import com.fs.starfarer.api.combat.DamageType
@@ -28,14 +30,13 @@ class VentShipAI(
     }
 
     private fun isSafeToVent(): Boolean {
-        // val nearbyEnemies = CombatUtils.getShipsWithinRange(ship.location, scanningRange).filterNotNull().filter { it.owner == 1 }
         val nearbyEnemiesAndAllies =
-            CombatUtils.getShipsWithinRange(ship.location, SCANNING_RANGE).filterNotNull().filter { it.owner != 100 }
-                .partition { it.owner == 1 }
+            CombatUtils.getShipsWithinRange(ship.location, SCANNING_RANGE).filterNotNull().filter { it != ship && it.owner != NEUTRAL_OWNER }
+                .partition { isEnemyOf(ship, it) }
         val nearbyEnemies = nearbyEnemiesAndAllies.first
         val nearbyAllies = nearbyEnemiesAndAllies.second
         val enemyMissiles =
-            CombatUtils.getMissilesWithinRange(ship.location, SCANNING_RANGE).filterNotNull().filter { it.owner == 1 }
+            CombatUtils.getMissilesWithinRange(ship.location, SCANNING_RANGE).filterNotNull().filter { isEnemyOf(ship, it) }
         val armorGrid = ship.armorGrid ?: return false
         val armor = getAverageArmor(armorGrid)
         val armorIntegrity = (armor / getMaxArmor(armorGrid)) * ship.hullLevel

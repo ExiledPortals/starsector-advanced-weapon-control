@@ -248,9 +248,17 @@ fun bigness(ship: ShipAPI): Float {
     }
 }
 
-fun isHostile(entity: CombatEntityAPI): Boolean {
+/** The owner of neutral entities: derelicts, wrecks, asteroids. Owner 0 is the player's side, 1 the enemy's. */
+const val NEUTRAL_OWNER = 100
+
+/** True if [other] fights on the opposing side of [self]. Works for either side, unlike a fixed check for owner 1. */
+fun isEnemyOf(self: CombatEntityAPI, other: CombatEntityAPI): Boolean =
+    other.owner != self.owner && other.owner != NEUTRAL_OWNER && self.owner != NEUTRAL_OWNER
+
+/** True if [shooter] should treat [entity] as a target. Hulks with the vast bulk hull mod are never targets. */
+fun isHostile(entity: CombatEntityAPI, shooter: ShipAPI): Boolean {
     if((entity as? ShipAPI)?.variant?.hasHullMod(HullMods.VASTBULK) == true) return false
-    return entity.owner == 1
+    return isEnemyOf(shooter, entity)
 }
 
 fun getNeutralPosition(weapon: WeaponAPI): Vector2f {

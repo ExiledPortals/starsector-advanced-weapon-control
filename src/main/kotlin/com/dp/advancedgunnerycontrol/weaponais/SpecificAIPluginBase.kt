@@ -95,9 +95,9 @@ abstract class SpecificAIPluginBase(
 
     protected fun advanceWithCustomAI() {
         var potentialTargets = (calculateFiringSolutions(
-            getRelevantEntitiesWithinRange().filter { isHostile(it) }
+            getRelevantEntitiesWithinRange().filter { isHostile(it, weapon.ship) }
         ).filter { isInRange(it.aimPoint, effectiveCollRadius(it.target)) } +
-                calculateFiringSolutions(getRelevenEntitiesOutOfRange().filter { isHostile(it) })
+                calculateFiringSolutions(getRelevenEntitiesOutOfRange().filter { isHostile(it, weapon.ship) })
                 ).filter { canAimAt(it) }
 
 
@@ -127,7 +127,7 @@ abstract class SpecificAIPluginBase(
 //        }
 
         val allies = CombatUtils.getShipsWithinRange(weapon.location, weapon.range + 500f).filter { it != weapon.ship }.filter {
-            (it.isAlly || (it.owner == 0) || (it.owner == 100 && shouldConsiderNeutralsAsFriendlies())) && !it.isFighter
+            (it.owner == weapon.ship.owner || (it.owner == NEUTRAL_OWNER && shouldConsiderNeutralsAsFriendlies())) && !it.isFighter
         }.filter { // prevent weapons from worrying about friendly fire against modules of the own ship
             (it.parentStation != weapon.ship) && (it.childModulesCopy?.contains(weapon.ship) != true)
         }

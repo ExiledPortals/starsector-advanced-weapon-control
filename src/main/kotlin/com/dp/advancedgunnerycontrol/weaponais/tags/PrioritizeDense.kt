@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.weaponais.tags
 
+import com.dp.advancedgunnerycontrol.weaponais.isEnemyOf
 import com.dp.advancedgunnerycontrol.weaponais.FiringSolution
 import com.dp.advancedgunnerycontrol.weaponais.computeWeaponConeExposureRad
 import com.dp.advancedgunnerycontrol.weaponais.getMaxSpreadForNextBurst
@@ -17,9 +18,7 @@ private const val DENSITY_RADIUS = 500f
 
 class PrioritizeDense(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
     override fun computeTargetPriorityModifier(solution: FiringSolution): Float {
-        val entities = targetsNear(solution.aimPoint).filter {
-            it.owner != 100 && it.owner != weapon.ship.originalOwner
-        }
+        val entities = targetsNear(solution.aimPoint).filter { isEnemyOf(weapon.ship, it) }
         val density = entities.map { entity ->
             computeWeaponConeExposureRad(weapon.location, solution.aimPoint, max(10f, weapon.getMaxSpreadForNextBurst()), entity.location, entity.collisionRadius + 100f)
         }.sum() + 0.1f

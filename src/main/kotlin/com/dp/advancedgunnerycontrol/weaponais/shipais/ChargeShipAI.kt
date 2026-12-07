@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.weaponais.shipais
 
+import com.dp.advancedgunnerycontrol.weaponais.isEnemyOf
 import com.dp.advancedgunnerycontrol.utils.hasAgcTag
 import com.dp.advancedgunnerycontrol.utils.hasAnyAgcTag
 import com.dp.advancedgunnerycontrol.weaponais.determineUniversalShipTarget
@@ -41,7 +42,7 @@ class ChargeShipAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
     private fun areWeaponsNotInRange(): Boolean{
 
         ship.determineUniversalShipTarget()?.let { tgt ->
-            if(tgt.owner == ship.owner || tgt.owner == 100) return false
+            if(!isEnemyOf(ship, tgt)) return false
             return relevantWeapons.any {
                 it.range < (it.location - tgt.location).length()
             }

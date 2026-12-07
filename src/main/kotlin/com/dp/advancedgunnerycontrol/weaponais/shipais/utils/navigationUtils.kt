@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.weaponais.shipais.utils
 
+import com.dp.advancedgunnerycontrol.weaponais.isEnemyOf
 import com.dp.advancedgunnerycontrol.weaponais.shipais.ShipCommandWrapper
 import com.dp.advancedgunnerycontrol.weaponais.deploymentPoints
 import com.dp.advancedgunnerycontrol.weaponais.sizeAsFloat
@@ -21,7 +22,7 @@ const val EXPLORATION_RAY_SEGMENT_LENGTH = EXPLORATION_RAY_LENGTH / NUMBER_OF_EX
 const val POINT_SAFETY_EVAL_RANGE_MARGIN = 1000f
 
 fun findSafePoint(ship: ShipAPI): Vector2f?{
-    val enemies = CombatUtils.getShipsWithinRange(ship.location, SP_SCAN_RANGE).filter { it.owner == 1 }
+    val enemies = CombatUtils.getShipsWithinRange(ship.location, SP_SCAN_RANGE).filter { isEnemyOf(ship, it) }
     // create a list with star pattern of trajectories (lists of points) around current location
     val possibleTrajectories = (0..NUMBER_OF_EXPLORATION_RAYS).map { i ->
         val direction = Misc.getUnitVectorAtDegreeAngle(i.toFloat() / NUMBER_OF_EXPLORATION_RAYS.toFloat() * 360f)

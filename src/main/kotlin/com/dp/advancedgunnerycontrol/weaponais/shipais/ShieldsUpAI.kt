@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.weaponais.shipais
 
+import com.dp.advancedgunnerycontrol.weaponais.isEnemyOf
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.ShipCommand
 import org.lazywizard.lazylib.combat.CombatUtils
@@ -27,7 +28,7 @@ class ShieldsUpAI(ship: ShipAPI, private val fluxThreshold: Float) : ShipCommand
 
     private fun areEnemiesInRange(): Boolean {
         fun areEnemiesWithinWeaponRange(): Boolean {
-            return CombatUtils.getShipsWithinRange(ship.location, scanRange).filter { it.owner == 1 }.filterNotNull()
+            return CombatUtils.getShipsWithinRange(ship.location, scanRange).filterNotNull().filter { isEnemyOf(ship, it) }
                 .any {
                     val dist: Float = (ship.location - it.location).length()
                     it.allWeapons?.any { w -> w.range + rangeSafetyBuffer >= dist } == true
