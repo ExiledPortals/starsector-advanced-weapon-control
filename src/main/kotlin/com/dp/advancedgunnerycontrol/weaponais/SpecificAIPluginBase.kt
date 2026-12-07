@@ -104,7 +104,7 @@ abstract class SpecificAIPluginBase(
 //        // TODO: It would be faster to get friendlies and foes in one go
         if (Settings.customAIFriendlyFireComplexity() >= 2) {
             // this is a deceptively expensive call (therefore locked behind opt-in setting)
-            potentialTargets = potentialTargets.filter { !isFriendlyFire(potentialTargets, allies, it.aimPoint) }
+            potentialTargets = potentialTargets.filter { !isFriendlyFire(allies, potentialTargets, it.aimPoint) }
         }
 
 
@@ -238,7 +238,8 @@ abstract class SpecificAIPluginBase(
         if(spread < Settings.useConeFFForSpreadOver()){
             return friendlies.any {firingSol ->
                 val colRad = effectiveCollRadius(firingSol.target) * Settings.customAIFriendlyFireCaution()
-                val isCloserThanTgt = solution?.aimPoint?.let { tp ->
+                // compare against the shot being checked, or the current target when checking the current facing
+                val isCloserThanTgt = (aimPoint ?: solution?.aimPoint)?.let { tp ->
                     linearDistanceFromWeapon(
                         firingSol.aimPoint,
                         weapon
