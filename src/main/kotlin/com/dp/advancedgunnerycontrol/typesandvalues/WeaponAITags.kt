@@ -29,10 +29,6 @@ val rangeRegex = Regex("Range<(\\d+)%")
 val forceFireRegex = Regex("ForceF\\(Fl?u?x?<(\\d+)%\\)")
 val rofRegex = Regex("LowRoF\\((\\d+)%\\)")
 
-//val prioPdRegex = Regex("PrioP[dD]\\((\\d+)\\)")
-//val prioFightersRegex = Regex("PrioFighter\\((\\d+)\\)")
-//val prioMissilesRegex = Regex("PrioMissile\\((\\d+)\\)")
-
 fun extractRegexThreshold(regex: Regex, name: String): Float {
     return (regex.matchEntire(name)?.groupValues?.get(1)?.toFloat() ?: 0f) / 100f
 }
@@ -40,6 +36,50 @@ fun extractRegexThreshold(regex: Regex, name: String): Float {
 fun extractRegexThresholdAsPercentageString(regex: Regex, name: String): String {
     return "${(extractRegexThreshold(regex, name) * 100f).toInt()}%"
 }
+
+/**
+ * A tag whose name carries a percentage, such as Hold(Flx>50%). Each one is declared here once: how to recognise it,
+ * the name it goes by in [tagIncompatibility] with the number left out, how to build it and its tooltip.
+ */
+class ThresholdTag(
+    val pattern: Regex,
+    val genericName: String,
+    private val build: (WeaponAPI, Float) -> WeaponAITagBase,
+    private val describe: (percentage: String) -> String
+) {
+    fun matches(name: String) = pattern.matches(name)
+    fun create(name: String, weapon: WeaponAPI): WeaponAITagBase = build(weapon, extractRegexThreshold(pattern, name))
+    fun tooltip(name: String): String = describe(extractRegexThresholdAsPercentageString(pattern, name))
+}
+
+val thresholdTags = listOf(
+    ThresholdTag(holdRegex, "Hold(Flx>N%)", ::FluxTag) { "Weapon will stop firing if ship flux exceeds $it." },
+    ThresholdTag(pdFluxRegex, "PD(Flx>N%)", ::PDAtFluxThresholdTag) { "Weapon will act as PD mode while ship flux > $it." },
+    ThresholdTag(avoidArmorRegex, "AvoidArmor", ::AvoidArmorTag) {
+        "Weapon will fire when the shot is likely to hit shields (as TargetShields) OR a section of hull " +
+                "\nwhere the armor is low enough to achieve at least $it effectiveness vs armor." +
+                "\nCombine with AvoidShields to also avoid shields (e.g. for frag weapons)."
+    },
+    ThresholdTag(panicFireRegex, "Panic", ::PanicFireTag) {
+        "Weapon will blindly fire without considering if/what the shot will hit as long as the ship hull level is below $it." +
+                "\nFor AI-controlled ships, this will put the weapon group into ForceAF-mode once the hull threshold has been reached."
+    },
+    ThresholdTag(rangeRegex, "Range", ::RangeTag) {
+        "Weapon will only target and fire at targets if they are closer than $it of weapon range." +
+                "\nThis is useful for weapons (especially missiles) with slow projectiles, such as e.g. sabots" +
+                " or shotgun-style weapons, such as the devastator cannon." +
+                "\nNote: This does not modify the actual range of the weapon, it only affects autofire behavior!"
+    },
+    ThresholdTag(forceFireRegex, "ForceF(Flx<N%)", ::ForceFireTag) {
+        "ForceFire: Weapon will ignore firing restrictions of other tags while flux < $it." +
+                "\nNote: This will not circumvent targeting restrictions, only firing restrictions."
+    },
+    ThresholdTag(rofRegex, "LowRoF(N%)", ::ReduceRoFTag) {
+        "Reduces the rate of fire of the weapon by a factor of $it. E.g. LowRoF(200%) makes the weapon shot half as often."
+    }
+)
+
+fun thresholdTagOf(name: String): ThresholdTag? = thresholdTags.firstOrNull { it.matches(name) }
 
 fun shouldTagBeDisabled(groupIndex: Int, sh: FleetMemberAPI, tag: String): Boolean = shouldTagBeDisabled(groupIndex, sh.variant, tag)
 
@@ -152,76 +192,12 @@ val tagTooltips: Map<String, String> get() = mapOf(
     "DoNotShoot" to "Weapon will not fire (unless paired with a ForceFire-tag)"
 )
 
-fun getTagTooltip(tag: String): String {
-    if (tagTooltips.containsKey(tag)) {
-        return tagTooltips[tag] ?: "No description available."
-    }
-    return when {
-        holdRegex.matches(tag) -> "Weapon will stop firing if ship flux exceeds ${
-            extractRegexThresholdAsPercentageString(
-                holdRegex,
-                tag
-            )
-        }."
-
-        pdFluxRegex.matches(tag) -> "Weapon will act as PD mode while ship flux > ${
-            extractRegexThresholdAsPercentageString(
-                pdFluxRegex,
-                tag
-            )
-        }."
-
-        avoidArmorRegex.matches(tag) -> "Weapon will fire when the shot is likely to hit shields (as TargetShields) OR a section of hull " +
-                "\nwhere the armor is low enough to achieve at least ${
-                    extractRegexThresholdAsPercentageString(
-                        avoidArmorRegex,
-                        tag
-                    )
-                } " +
-                "effectiveness vs armor." +
-                "\nCombine with AvoidShields to also avoid shields (e.g. for frag weapons)."
-
-        panicFireRegex.matches(tag) -> "Weapon will blindly fire without considering if/what the shot will hit as long as the ship" +
-                " hull level is below ${extractRegexThresholdAsPercentageString(panicFireRegex, tag)}." +
-                "\nFor AI-controlled ships, this will put the weapon group into ForceAF-mode once the hull threshold has been reached."
-
-        rangeRegex.matches(tag) -> "Weapon will only target and fire at targets if they are closer than ${
-            extractRegexThresholdAsPercentageString(
-                rangeRegex, tag
-            )
-        } of weapon range." +
-                "\nThis is useful for weapons (especially missiles) with slow projectiles, such as e.g. sabots" +
-                " or shotgun-style weapons, such as the devastator cannon." +
-                "\nNote: This does not modify the actual range of the weapon, it only affects autofire behavior!"
-
-        forceFireRegex.matches(tag) -> "ForceFire: Weapon will ignore firing restrictions of other tags while flux < ${
-            extractRegexThresholdAsPercentageString(
-                forceFireRegex, tag
-            )
-        }." +
-                "\nNote: This will not circumvent targeting restrictions, only firing restrictions."
-
-        rofRegex.matches(tag) -> "Reduces the rate of fire of the weapon by a factor of ${
-            extractRegexThresholdAsPercentageString(
-                rofRegex, tag
-            )
-        }. E.g. LowRoF(200%) makes the weapon shot half as often."
-
-        else -> "No description available."
-    }
-}
+fun getTagTooltip(tag: String): String =
+    tagTooltips[tag] ?: thresholdTagOf(tag)?.tooltip(tag) ?: "No description available."
 
 var unknownTagWarnCounter = 0
 fun createTag(name: String, weapon: WeaponAPI): WeaponAITagBase? {
-    when {
-        holdRegex.matches(name) -> return FluxTag(weapon, extractRegexThreshold(holdRegex, name))
-        pdFluxRegex.matches(name) -> return PDAtFluxThresholdTag(weapon, extractRegexThreshold(pdFluxRegex, name))
-        avoidArmorRegex.matches(name) -> return AvoidArmorTag(weapon, extractRegexThreshold(avoidArmorRegex, name))
-        panicFireRegex.matches(name) -> return PanicFireTag(weapon, extractRegexThreshold(panicFireRegex, name))
-        rangeRegex.matches(name) -> return RangeTag(weapon, extractRegexThreshold(rangeRegex, name))
-        forceFireRegex.matches(name) -> return ForceFireTag(weapon, extractRegexThreshold(forceFireRegex, name))
-        rofRegex.matches(name) -> return ReduceRoFTag(weapon, extractRegexThreshold(rofRegex, name))
-    }
+    thresholdTagOf(name)?.let { return it.create(name, weapon) }
     return when (name) {
         "PD" -> PDTag(weapon)
         "PrioritisePD" -> PrioritisePDTag(weapon, Settings.prioXModifier())
@@ -272,17 +248,7 @@ fun createTag(name: String, weapon: WeaponAPI): WeaponAITagBase? {
     }
 }
 
-fun tagNameToRegexName(tag: String): String {
-    return when {
-        holdRegex.matches(tag) -> "Hold(Flx>N%)"
-        pdFluxRegex.matches(tag) -> "PD(Flx>N%)"
-        avoidArmorRegex.matches(tag) -> "AvoidArmor"
-        panicFireRegex.matches(tag) -> "Panic"
-        rangeRegex.matches(tag) -> "Range"
-        forceFireRegex.matches(tag) -> "ForceF(Flx<N%)"
-        else -> tag
-    }
-}
+fun tagNameToRegexName(tag: String): String = thresholdTagOf(tag)?.genericName ?: tag
 
 // Each conflict is declared once and applies both ways, so adding a tag before or after another gives the same result.
 private infix fun String.conflictsWith(others: List<String>): List<Pair<String, String>> = others.map { this to it }

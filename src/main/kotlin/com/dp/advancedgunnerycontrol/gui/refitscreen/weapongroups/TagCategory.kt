@@ -1,12 +1,7 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups
 
-import com.dp.advancedgunnerycontrol.typesandvalues.avoidArmorRegex
-import com.dp.advancedgunnerycontrol.typesandvalues.forceFireRegex
-import com.dp.advancedgunnerycontrol.typesandvalues.holdRegex
-import com.dp.advancedgunnerycontrol.typesandvalues.panicFireRegex
-import com.dp.advancedgunnerycontrol.typesandvalues.pdFluxRegex
-import com.dp.advancedgunnerycontrol.typesandvalues.rangeRegex
-import com.dp.advancedgunnerycontrol.typesandvalues.rofRegex
+import com.dp.advancedgunnerycontrol.typesandvalues.thresholdTagOf
+
 
 enum class TagCategory(val label: String, private val tagNames: Set<String>) {
     TARGET(
@@ -29,10 +24,8 @@ enum class TagCategory(val label: String, private val tagNames: Set<String>) {
     fun contains(tag: String): Boolean = tag in tagNames
 }
 
-private val limitPatterns = listOf(holdRegex, pdFluxRegex, avoidArmorRegex, panicFireRegex, rangeRegex, forceFireRegex, rofRegex)
-
 fun categoryOf(tag: String): TagCategory {
-    if (limitPatterns.any { it.matches(tag) }) return TagCategory.LIMITS
+    if (thresholdTagOf(tag) != null) return TagCategory.LIMITS
     return TagCategory.values().firstOrNull { it.contains(tag) } ?: TagCategory.OTHER
 }
 
