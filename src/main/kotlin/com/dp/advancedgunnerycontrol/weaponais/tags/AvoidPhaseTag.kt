@@ -11,7 +11,7 @@ class AvoidPhaseTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
 
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean {
         if (entity !is ShipAPI) return true
-        return entity.hasPhaseCloak()
+        return !entity.hasPhaseCloak()
     }
 
     override fun computeTargetPriorityModifier(solution: FiringSolution): Float =
