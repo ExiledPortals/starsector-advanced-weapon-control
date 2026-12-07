@@ -7,18 +7,22 @@ private const val LOADOUT_LABEL_WIDTH = 60f
 private const val LOADOUT_TAB_WIDTH = 130f
 
 fun GunneryCanvas.addHeaderRow(context: GunneryContext, x: Float, y: Float, width: Float): Float {
-    addLoadoutTabs(context, x, y)
-    return addActionRow(context, x, y + CHIP_HEIGHT + ROW_GAP * 2, width) + ROW_GAP
+    val tabsBottom = addLoadoutTabs(context, x, y, width)
+    return addActionRow(context, x, tabsBottom + ROW_GAP, width) + ROW_GAP
 }
 
-private fun GunneryCanvas.addLoadoutTabs(context: GunneryContext, x: Float, y: Float) {
+/** One tab per loadout, wrapping onto more rows when they don't fit. Returns the bottom of the last row. */
+private fun GunneryCanvas.addLoadoutTabs(context: GunneryContext, x: Float, y: Float, width: Float): Float {
     addLabel("Loadout", x, y, LOADOUT_LABEL_WIDTH)
-    (0 until Settings.maxLoadouts()).forEach { index ->
+    val grid = ChipGrid(x + LOADOUT_LABEL_WIDTH, y, width - LOADOUT_LABEL_WIDTH, LOADOUT_TAB_WIDTH)
+    val loadoutCount = Settings.maxLoadouts()
+    (0 until loadoutCount).forEach { index ->
         val tab = ChipSpec({ ChipState(loadoutTabText(index), index == context.loadoutIndex) }) {
             Values.storageIndex = index
         }
-        addChip(tab, x + LOADOUT_LABEL_WIDTH + index * (LOADOUT_TAB_WIDTH + CHIP_GAP), y, LOADOUT_TAB_WIDTH)
+        addChip(tab, grid.xOf(index), grid.yOf(index), LOADOUT_TAB_WIDTH)
     }
+    return grid.bottom(loadoutCount)
 }
 
 private fun loadoutTabText(index: Int): String {
