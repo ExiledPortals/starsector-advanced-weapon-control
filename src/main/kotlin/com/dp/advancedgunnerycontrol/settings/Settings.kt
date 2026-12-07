@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.settings
 
+import com.dp.advancedgunnerycontrol.gui.AGCGUI
 import com.dp.advancedgunnerycontrol.typesandvalues.ShipModes
 import com.dp.advancedgunnerycontrol.typesandvalues.Values
 import com.dp.advancedgunnerycontrol.typesandvalues.shipModeFromString
@@ -143,6 +144,9 @@ object Settings : SettingsDefinition() {
         shipModeStorage = StorageBaseIntKey.assembleStorageArray("$" + Values.THIS_MOD_NAME + "shipModes")
         tagStorage = StorageBaseIntKey.assembleStorageArray("$" + Values.THIS_MOD_NAME + "tags")
         tagStorageByWeaponComposition = StorageBase.assembleStorageArray("$" + Values.THIS_MOD_NAME + "tagsAlt")
+        // maxLoadouts may have shrunk below the selected loadout
+        if (Values.storageIndex >= tagStorage.size) Values.storageIndex = 0
+        if (AGCGUI.storageIndex >= tagStorage.size) AGCGUI.storageIndex = 0
         originalClassicTagList = classicTagList().toMutableList()
         originalNoviceTagList = noviceTagList().toMutableList()
         originalCompleteTagList = completeTagList().toMutableList()
