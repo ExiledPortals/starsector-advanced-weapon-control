@@ -237,6 +237,22 @@ fun loadPersistentTagsByWeaponCompositionGlobal(member: FleetMemberAPI, universa
     )
 }
 
+/**
+ * The file that "share tags between campaigns" uses for a loadout. Loadout 0 keeps the original file name, so tags
+ * shared by older versions still load into the first loadout.
+ */
+fun sharedWeaponCompGlobalTagsFile(loadoutIndex: Int): String =
+    if (loadoutIndex == 0) Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME
+    else Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME.removeSuffix(".json") + "_loadout${loadoutIndex + 1}.json"
+
+fun backupAllWeaponCompGlobalTagsToFiles() {
+    Settings.tagStorageByWeaponComposition.indices.forEach { backupWeaponCompGlobalTagsToFile(sharedWeaponCompGlobalTagsFile(it), it) }
+}
+
+fun restoreAllWeaponCompGlobalTagsFromFiles() {
+    Settings.tagStorageByWeaponComposition.indices.forEach { restoreWeaponCompGlobalTagsFromFile(sharedWeaponCompGlobalTagsFile(it), it) }
+}
+
 fun backupWeaponCompGlobalTagsToFile(file: String = Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME, loadoutIndex: Int = Values.storageIndex){
     saveJsonMapAsFile(file, Settings.tagStorageByWeaponComposition[loadoutIndex].modesByShip[WEAPON_COMP_GLOBAL_KEY] ?: emptyMap())
 }

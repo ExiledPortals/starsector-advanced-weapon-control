@@ -6,8 +6,8 @@ import com.dp.advancedgunnerycontrol.settings.LunaSettingHandler
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.settings.addLunaSettingListener
 import com.dp.advancedgunnerycontrol.utils.ShipModeStorage
-import com.dp.advancedgunnerycontrol.utils.backupWeaponCompGlobalTagsToFile
-import com.dp.advancedgunnerycontrol.utils.restoreWeaponCompGlobalTagsFromFile
+import com.dp.advancedgunnerycontrol.utils.backupAllWeaponCompGlobalTagsToFiles
+import com.dp.advancedgunnerycontrol.utils.restoreAllWeaponCompGlobalTagsFromFiles
 import com.fs.starfarer.api.BaseModPlugin
 import com.fs.starfarer.api.Global
 
@@ -35,7 +35,7 @@ class WeaponControlBasePlugin : BaseModPlugin() {
         Global.getSector().addTransientScript(GUIShower())
         if(Settings.shareTagsBetweenCampaigns()){
             try {
-                restoreWeaponCompGlobalTagsFromFile()
+                restoreAllWeaponCompGlobalTagsFromFiles()
             } catch (e: Exception) {
                 Global.getLogger(this.javaClass).error("Could not load the tags shared between campaigns", e)
             }
@@ -46,7 +46,7 @@ class WeaponControlBasePlugin : BaseModPlugin() {
         super.afterGameSave()
         if(Settings.shareTagsBetweenCampaigns()){
             try {
-                backupWeaponCompGlobalTagsToFile()
+                backupAllWeaponCompGlobalTagsToFiles()
             } catch (e: Exception) {
                 Global.getLogger(this.javaClass).error("Could not save the tags shared between campaigns", e)
             }
