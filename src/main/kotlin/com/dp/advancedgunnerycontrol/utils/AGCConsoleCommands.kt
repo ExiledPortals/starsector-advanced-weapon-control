@@ -5,9 +5,12 @@ import com.dp.advancedgunnerycontrol.typesandvalues.Values
 import org.lazywizard.console.BaseCommand
 import org.lazywizard.console.Console
 
+/** The words of a console command's arguments. Repeated or leading spaces don't produce empty words. */
+private fun splitArgs(args: String): List<String> = args.split(" ").filter { it.isNotBlank() }
+
 class AGCHotloadTags : BaseCommand {
     override fun runCommand(args: String, context: BaseCommand.CommandContext): BaseCommand.CommandResult {
-        val tagsToAdd = args.split(" ")
+        val tagsToAdd = splitArgs(args)
         if (tagsToAdd.isEmpty()) return BaseCommand.CommandResult.BAD_SYNTAX
         Settings.hotAddTags(tagsToAdd, true)
         return BaseCommand.CommandResult.SUCCESS
@@ -15,7 +18,7 @@ class AGCHotloadTags : BaseCommand {
 }
 
 fun parseArgs(args: String): Pair<String, Int>{
-    val argsList = args.split(" ").filter { it != "" }
+    val argsList = splitArgs(args)
     var file = Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME
     var loadout = Values.storageIndex
     if(argsList.isNotEmpty()){
@@ -56,7 +59,7 @@ class AGCRestoreWeaponCompGlobalTags: BaseCommand{
             return BaseCommand.CommandResult.ERROR
         }
         val (file, loadout) = parseArgs(args)
-        val override = if(args.split(" ").size >= 3) args.split(" ")[2] == "override" else false
+        val override = splitArgs(args).getOrNull(2) == "override"
         restoreWeaponCompGlobalTagsFromFile(file, loadout, override)
         Console.showMessage("Successfully loaded loadout $loadout from $file")
         if(Settings.tagStorageByWeaponComposition[loadout].modesByShip["Global"]?.isEmpty() != false){
