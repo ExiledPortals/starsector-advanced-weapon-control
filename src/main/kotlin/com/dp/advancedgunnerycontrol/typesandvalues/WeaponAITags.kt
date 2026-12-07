@@ -50,10 +50,11 @@ fun shouldTagBeDisabled(groupIndex: Int, variant: ShipVariantAPI, tag: String): 
     return isEverythingBlacklisted(groupIndex, variant)
 }
 
-val priorityBoilerplateText = "\nIncreases priority by a factor of ${Settings.prioXModifier()} (adjustable in Settigs.editme)." +
+// Tooltips are built on each use, so they show the current settings (hotkeys, thresholds) after a settings change.
+val priorityBoilerplateText get() = "\nIncreases priority by a factor of ${Settings.prioXModifier()} (adjustable in Settigs.editme)." +
         "\nCombine multiple Prio-tags to de-prioritize everything else."
 
-val tagTooltips = mapOf(
+val tagTooltips: Map<String, String> get() = mapOf(
     "PD" to "Restricts targeting to fighters and missiles.",
     "PrioritisePD" to "Weapon will always prioritise from small to large (Missiles > fighters > small ships > big ships)." +
             if (Settings.strictBigSmall()) "\nRestricts targeting to missiles and ships smaller than cruisers." else "\nNo targeting restrictions.",

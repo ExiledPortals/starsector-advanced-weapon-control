@@ -38,7 +38,8 @@ val shipModeFromString = mapOf(
 
 val shipModeToString = shipModeFromString.map { it.value to it.key }.toMap()
 
-val detailedShipModeDescriptions = mapOf(
+// Built on each use, so the thresholds shown follow the current settings.
+val detailedShipModeDescriptions: Map<ShipModes, String> get() = mapOf(
     ShipModes.DEFAULT to "Overwrites all other ship modes and forces default ship AI. Use to quickly turn off all ship mode tags.",
     ShipModes.FORCE_AUTOFIRE to "Forces autofire for all weapon groups. Use this to make ships obey all modes literally (99% of the time)." +
             "\nUse with caution and make sure to combine with HoldFire-suffixes to prevent the ship from fluxing out.",
