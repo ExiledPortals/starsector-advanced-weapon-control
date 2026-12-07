@@ -3,7 +3,7 @@ package com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.typesandvalues.Values
 
-private const val LOADOUT_LABEL_WIDTH = 60f
+private const val LOADOUT_LABEL_WIDTH = 70f
 private const val LOADOUT_TAB_WIDTH = 130f
 
 fun GunneryCanvas.addHeaderRow(context: GunneryContext, x: Float, y: Float, width: Float): Float {
