@@ -7,6 +7,7 @@ import com.fs.starfarer.api.combat.*
 import com.fs.starfarer.api.impl.campaign.ids.HullMods
 import org.lazywizard.lazylib.CollisionUtils
 import org.lazywizard.lazylib.MathUtils
+import org.lazywizard.lazylib.VectorUtils
 import org.lazywizard.lazylib.ext.minus
 import org.lazywizard.lazylib.ext.plus
 import org.lwjgl.util.vector.Vector2f
@@ -313,7 +314,9 @@ fun computeShieldFacingFactor(tgtShip: CombatEntityAPI, weapon: WeaponAPI, ttt: 
         return 0.9f // Turned off omni shields means we don't know shit
     }
     val sCov = 0.5f * min(shield.arc, shield.activeArc + (ttt / shield.unfoldTime) * shield.arc)
-    val flankingAngle = abs(180f - abs(weapon.currAngle - shield.facing))
+    // the direction a shot at this target travels, not where the weapon happens to point while it weighs candidates
+    val shotAngle = VectorUtils.getAngle(weapon.location, tgtShip.location) // 0 to 360, like shield.facing
+    val flankingAngle = abs(180f - abs(shotAngle - shield.facing))
     return 1.0f - min(
         1.0f,
         max(0.01f, (flankingAngle - sCov) / 15.0f)
