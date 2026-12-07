@@ -30,8 +30,9 @@ class VentShipAI(
     }
 
     private fun isSafeToVent(): Boolean {
+        // the ship itself lands among the allies, so the danger divisor below is never less than about 1
         val nearbyEnemiesAndAllies =
-            CombatUtils.getShipsWithinRange(ship.location, SCANNING_RANGE).filterNotNull().filter { it != ship && it.owner != NEUTRAL_OWNER }
+            CombatUtils.getShipsWithinRange(ship.location, SCANNING_RANGE).filterNotNull().filter { it.owner != NEUTRAL_OWNER }
                 .partition { isEnemyOf(ship, it) }
         val nearbyEnemies = nearbyEnemiesAndAllies.first
         val nearbyAllies = nearbyEnemiesAndAllies.second
