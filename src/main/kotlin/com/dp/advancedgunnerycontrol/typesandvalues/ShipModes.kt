@@ -41,7 +41,7 @@ enum class ShipModes(
                 " the ship's survival. It will also prevent the AI from backing off while venting. Use with caution!"
     }, { VentShipAI(it, Settings.aggressiveVentFluxThreshold(), Settings.aggressiveVentSafetyFactor(), true) }),
     RETREAT("Run(HP<50%)", {
-        "Order a retreat command to the ship if hull < ${percent(Settings.retreatHullThreshold())}. This WILL use a CP."
+        "Order a retreat command to the ship if hull < ${percent(Settings.retreatHullThreshold())}. For your own ships this WILL use a CP."
     }, { RetreatShipAI(it, Settings.retreatHullThreshold()) }),
     NO_SYSTEM("NoSystem", { "Ship will not use its ship system." }, ::NoSystemAI),
     SHIELDS_UP("ShieldsUp", {
