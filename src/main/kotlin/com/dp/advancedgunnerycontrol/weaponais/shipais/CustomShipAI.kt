@@ -57,25 +57,34 @@ open class CustomShipAI(
         asBaseAI { baseAI.advance(p0) }
     }
 
+    /**
+     * Gives the ship modes' commands and blocks for this frame.
+     *
+     * The game applies a block to every command of that type in the frame, whoever gave it and in whatever order, so
+     * one mode's block would delete another mode's command (Charge blocks backing off, StayAway blocks accelerating:
+     * together the ship got no thrust at all). Conflicts are resolved here first: weapon tag commands, then the modes
+     * in their listed order, each dropping commands that an earlier one blocked, and no block is passed on for a type
+     * a mode is giving. The game AI's commands of a blocked type are still dropped.
+     */
     protected fun advanceImpl(p0: Float) {
-        commanders.forEach { cmdr ->
-            cmdr.generateCommands().forEach {
-                ship.giveCommand(it.command, it.position, it.index)
-            }
-        }
-        commanders.forEach { cmdr ->
-            cmdr.blockCommands().forEach {
-                ship.blockCommandForOneFrame(it)
-            }
-        }
-        fleetingCommands.forEach {
-            ship.giveCommand(it.command, it.position, it.index)
-        }
+        val commandsByCommander = commanders.map { it.generateCommands() }
+        // blockCommands may depend on generateCommands having run this frame
+        val blocksByCommander = commanders.map { it.blockCommands() }
+        val sources = listOf(fleetingCommands.toList() to fleetingBlockCommands.toList()) +
+                commandsByCommander.zip(blocksByCommander)
         fleetingCommands.clear()
-        fleetingBlockCommands.forEach {
-            ship.blockCommandForOneFrame(it)
-        }
         fleetingBlockCommands.clear()
+
+        val accepted = mutableListOf<ShipCommandWrapper>()
+        val blocked = mutableSetOf<ShipCommand>()
+        sources.forEach { (commands, blocks) ->
+            commands.filterTo(accepted) { it.command !in blocked }
+            blocked += blocks
+        }
+        val given = accepted.map { it.command }.toSet()
+        accepted.forEach { ship.giveCommand(it.command, it.position, it.index) }
+        (blocked - given).forEach { ship.blockCommandForOneFrame(it) }
+
         if (commanders.any { it.shouldReevaluate() }) forceCircumstanceEvaluation()
     }
 
