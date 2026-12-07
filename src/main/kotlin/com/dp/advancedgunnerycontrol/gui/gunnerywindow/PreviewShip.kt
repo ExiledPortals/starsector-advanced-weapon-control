@@ -15,9 +15,13 @@ fun createPreviewShip(member: FleetMemberAPI): Ship? {
         val ship = fleetMember.instantiateForCombat(null, 0, null)
         ship.setFleetMember(fleetMember)
         ship.init()
+        // the flag is game-global, so it must be cleared even if advancing throws
         RefitAdvanceFlag.set(true)
-        ship.advance(SETTLE_SECONDS)
-        RefitAdvanceFlag.set(false)
+        try {
+            ship.advance(SETTLE_SECONDS)
+        } finally {
+            RefitAdvanceFlag.set(false)
+        }
         ship.setFacing(PREVIEW_FACING)
         ship.setRefitMode(true)
         ship
