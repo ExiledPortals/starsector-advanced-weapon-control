@@ -30,8 +30,12 @@ class WeaponGroupDialogHandler {
     }
 
     fun abandon() {
-        extension?.restoreVanilla()
-        release()
+        // release even if restoring fails, or the restore is retried (and the vanilla table re-added) every frame
+        try {
+            extension?.restoreVanilla()
+        } finally {
+            release()
+        }
     }
 
     private fun findDialog(core: UIPanelAPI): WeaponGroupDialogV2? {
