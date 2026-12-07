@@ -479,6 +479,12 @@ internal infix fun Vector2f.times_(d: Float): Vector2f {
     return Vector2f(d * x, d * y)
 }
 
+/**
+ * The ship's deployment point cost. Ships spawned by scripts and station modules can have no fleet member, so the
+ * hull's base cost stands in for them.
+ */
+fun ShipAPI.deploymentPoints(): Float = fleetMember?.deploymentPointsCost ?: hullSpec?.suppliesToRecover ?: 0f
+
 fun ShipAPI.determineUniversalShipTarget(): ShipAPI?{
     shipTarget?.let { return it }
     if(this.isStationModule){

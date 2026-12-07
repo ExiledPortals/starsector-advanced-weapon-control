@@ -1,6 +1,7 @@
 package com.dp.advancedgunnerycontrol.weaponais.shipais.utils
 
 import com.dp.advancedgunnerycontrol.weaponais.shipais.ShipCommandWrapper
+import com.dp.advancedgunnerycontrol.weaponais.deploymentPoints
 import com.dp.advancedgunnerycontrol.weaponais.sizeAsFloat
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.ShipCommand
@@ -45,7 +46,7 @@ fun evaluateDangerAtPoint(point: Vector2f, enemies: List<ShipAPI>, rangeSafetyMa
     }.filter { (enemy, avgRange) ->
         (enemy.location - point).length() < rangeSafetyMargin + avgRange
     }.map { (enemy, avgRange) ->
-        val dp = enemy.fleetMember?.deploymentPointsCost ?: 0f
+        val dp = enemy.deploymentPoints()
         val distance = (enemy.location - point).length()
         (dp + 0.5f) * (1000f / (distance + 1000f) + (avgRange + 1000f) / (avgRange + distance + 1000f))
     }.sum()

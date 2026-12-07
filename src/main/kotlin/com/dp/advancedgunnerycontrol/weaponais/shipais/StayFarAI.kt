@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.weaponais.shipais
 
+import com.dp.advancedgunnerycontrol.weaponais.deploymentPoints
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.PointNavigator
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.evaluateDangerAtPoint
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.findSafePoint
@@ -25,11 +26,11 @@ class StayFarAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
         get() = point?.minus(ship.location)
     private var currentDanger = 0f
     // arbitrary, small, number
-    private val maxDanger = ship.fleetMember.deploymentPointsCost / 20f
+    private val maxDanger = ship.deploymentPoints() / 20f
     // low value = more likely to move backwards
     private val goBackwardsDanger
         get(): Float {
-            val dp = ship.fleetMember.deploymentPointsCost
+            val dp = ship.deploymentPoints()
             val shieldTypeModifier = if(ship.shield?.type == ShieldAPI.ShieldType.OMNI || (ship.shield?.activeArc ?: 0f) >= 359f) 5f else 1f
             val hullLevelModifier = (ship.hullLevel + 0.1f)
             val facingModifier = point?.let { p ->
