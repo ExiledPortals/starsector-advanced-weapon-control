@@ -47,17 +47,25 @@ private fun isLoadable(className: String): Boolean {
 }
 
 object GameCompatibilityCheck {
+    /** False once the startup check found game classes the new UI needs missing; the old UI is used from the start. */
+    var isNewUiSupported = true
+        private set
+
     fun logProblems() {
         val logger = Global.getLogger(GameCompatibilityCheck::class.java)
         compatibilityChecks.forEach { check ->
-            findProblem(check)?.let { logger.warn("${check.feature} unavailable: $it. ${check.consequence}") }
+            findProblem(check)?.let {
+                logger.warn("${check.feature} unavailable: $it. ${check.consequence}")
+                if (check === compatibilityChecks.first()) isNewUiSupported = false
+            }
         }
     }
 
+    // Runs at application load, so nothing may escape: reflection can also throw checked exceptions.
     private fun findProblem(check: CompatibilityCheck): String? {
         return try {
             check.findProblem()
-        } catch (exception: RuntimeException) {
+        } catch (exception: Exception) {
             exception.toString()
         } catch (error: LinkageError) {
             error.toString()

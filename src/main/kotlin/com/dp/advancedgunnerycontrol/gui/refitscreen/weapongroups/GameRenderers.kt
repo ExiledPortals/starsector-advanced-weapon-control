@@ -72,10 +72,12 @@ class GameRenderers private constructor(private val lines: LineHandles, private 
         }
 
         private fun resolve(): GameRenderers? {
-            val discovered = discoverRenderers() ?: return null
             return try {
+                val discovered = discoverRenderers() ?: return null
                 GameRenderers(lineHandles(discovered), mountHandles(discovered.mountRing))
-            } catch (exception: ReflectiveOperationException) {
+            } catch (exception: Exception) { // checked reflection exceptions included
+                null
+            } catch (error: LinkageError) {
                 null
             }
         }

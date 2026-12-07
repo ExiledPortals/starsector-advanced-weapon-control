@@ -8,7 +8,7 @@ private const val FALLBACK_MESSAGE = "Gunnery UI failed to load. Using the old o
 object NewGuiFallback {
     private var failed = false
 
-    val isActive: Boolean get() = Settings.useWeaponGroupsGui() && !failed
+    val isActive: Boolean get() = Settings.useWeaponGroupsGui() && GameCompatibilityCheck.isNewUiSupported && !failed
 
     fun <T : Any> guarded(where: String, block: () -> T): T? {
         return try {
