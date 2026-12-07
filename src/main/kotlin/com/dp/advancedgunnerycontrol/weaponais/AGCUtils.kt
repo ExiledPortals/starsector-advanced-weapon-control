@@ -419,7 +419,7 @@ fun computeEffectiveArmorAroundIndex(armor: ArmorGridAPI, x: Int, y: Int) : Floa
         val distance = (abs(x - x2) * abs(x - x2)) + (abs(y - y2) * abs(y - y2))
         return when{
             distance <= 2 -> a
-            distance <= 4 -> 0.5f * a
+            distance <= 5 -> 0.5f * a // like vanilla: the 5x5 block without its corners, outer ring at half weight
             else -> 0f
         }
     }
