@@ -98,11 +98,8 @@ class PointNavigator(private val ship: ShipAPI){
         val deltaFacingAbs = abs(rotation)
         val shouldTurnInPositiveDirection = rotation > 0f
 
-        if(deltaFacingAbs > FACING_TOLERANCE){
-            val command = if(shouldTurnInPositiveDirection) ShipCommand.TURN_LEFT else ShipCommand.TURN_RIGHT
-            toReturn.add(ShipCommandWrapper(command))
-        }
-
+        // At most one turn command: the game applies both turns if given both, and the caller blocks the inverse of
+        // every command, which would then drop all turning for the frame.
         determineTurningCommand(deltaFacingAbs, shouldTurnInPositiveDirection)?.let {
             toReturn.add(ShipCommandWrapper(it))
         }
@@ -115,6 +112,10 @@ class PointNavigator(private val ship: ShipAPI){
         return toReturn
     }
 
+    /**
+     * Turns toward the target, or against the current rotation to brake once the ship would otherwise overshoot.
+     * Braking is a counter-turn, which the game applies at the full turn acceleration the projection below assumes.
+     */
     private fun determineTurningCommand(deltaFacingAbs: Float, isPositiveDirection: Boolean): ShipCommand?{
         val deltaFacing = if(isPositiveDirection) deltaFacingAbs else -deltaFacingAbs
         if(deltaFacingAbs < FACING_TOLERANCE && abs(ship.angularVelocity) < ANGULAR_VEL_TOLERANCE) return null
