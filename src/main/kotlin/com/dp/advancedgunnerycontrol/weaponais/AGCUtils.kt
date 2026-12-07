@@ -38,13 +38,13 @@ fun WeaponAPI.getMaxSpreadForNextBurst(): Float{
     return min(spec.maxSpread * mrm, currSpread + (spec.burstSize - 1).toFloat() * spec.spreadBuildup * rbm)
 }
 
+/** Scales this vector to length 1. A zero vector, which has no direction, becomes (1, 0) instead of throwing. */
 fun Vector2f.normaliseNoThrow(): Vector2f{
-    try {
-        normalise()
-    }catch (e: IllegalStateException){
-        y = 1f
+    if (x == 0f && y == 0f) {
         x = 1f
+        return this
     }
+    normalise()
     return this
 }
 
