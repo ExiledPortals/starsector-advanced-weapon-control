@@ -1,32 +1,16 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups
 
-import com.dp.advancedgunnerycontrol.typesandvalues.thresholdTagOf
+import com.dp.advancedgunnerycontrol.typesandvalues.categoryOf
 
-
-enum class TagCategory(val label: String, private val tagNames: Set<String>) {
-    TARGET(
-        "Target",
-        setOf("PD", "NoPD", "Fighter", "NoFighters", "NoMissiles", "BigShips", "SmallShips", "PrioritisePD", "ShipTarget", "Overloaded")
-    ),
-    SHIELDS(
-        "Shields",
-        setOf("AvoidShields", "TargetShields", "TgtShields+", "AvdShields+", "TgtShieldsFT", "AvdShieldsFT", "ShieldsOff")
-    ),
-    FIRE(
-        "Fire",
-        setOf("ConserveAmmo", "CnsrvPDAmmo", "Opportunist", "AvoidDebris", "ForceAF", "DoNotShoot", "Merge")
-    ),
-    PHASE("Phase", setOf("AvoidPhased", "TargetPhase")),
-    PRIORITY("Priority", setOf("PrioFighter", "PrioMissile", "PrioShips", "PrioWounded", "PrioHealthy", "PrioDense")),
-    LIMITS("Limits", emptySet()),
-    OTHER("Other", emptySet());
-
-    fun contains(tag: String): Boolean = tag in tagNames
-}
-
-fun categoryOf(tag: String): TagCategory {
-    if (thresholdTagOf(tag) != null) return TagCategory.LIMITS
-    return TagCategory.values().firstOrNull { it.contains(tag) } ?: TagCategory.OTHER
+/** The sections of the Gunnery panel. Each tag's category is declared with the tag itself, see namedTags. */
+enum class TagCategory(val label: String) {
+    TARGET("Target"),
+    SHIELDS("Shields"),
+    FIRE("Fire"),
+    PHASE("Phase"),
+    PRIORITY("Priority"),
+    LIMITS("Limits"),
+    OTHER("Other");
 }
 
 fun groupTagsByCategory(tags: List<String>): Map<TagCategory, List<String>> {
