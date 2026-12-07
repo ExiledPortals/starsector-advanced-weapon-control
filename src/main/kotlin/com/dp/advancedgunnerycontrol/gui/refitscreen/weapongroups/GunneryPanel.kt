@@ -28,10 +28,7 @@ class GunneryPanel(
     }
 
     fun advance() {
-        if (clickTargets.firePressed()) {
-            context.removeUnavailableTags()
-            clickTargets.refreshAll()
-        }
+        if (clickTargets.firePressed()) clickTargets.refreshAll()
         if (context.groupSignature() != shownSignature) rebuild()
     }
 
@@ -55,7 +52,6 @@ class GunneryPanel(
         val scrollOffset = scrollingColumn.scrollOffset
         detach()
         clickTargets.clear()
-        context.removeUnavailableTags()
         Settings.hotAddTags(loadAllTags(context.member, context.shipId))
         shownSignature = context.groupSignature()
         val newPanel = Global.getSettings().createCustom(width, height, BaseCustomUIPanelPlugin())

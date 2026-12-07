@@ -37,28 +37,23 @@ class GunneryContext(val ship: ShipAPI, val member: FleetMemberAPI, val variant:
         return groupWeaponSummary(group, variant)
     }
 
-    fun tagsOf(groupIndex: Int): List<String> = loadPersistentTags(shipId, member, groupIndex, loadoutIndex)
+    private fun storedTags(groupIndex: Int): List<String> = loadPersistentTags(shipId, member, groupIndex, loadoutIndex)
 
-    fun saveTags(groupIndex: Int, tags: List<String>) {
-        persistTags(shipId, member, groupIndex, loadoutIndex, tags)
-    }
+    /**
+     * The group's tags that its current weapons can use. Stored tags the weapons can't use (a PD tag after the IPDA hull
+     * mod is removed, say) stay stored but are left out here: they come back if the weapons change again, combat skips
+     * them anyway, and with weapon composition sharing the same entry belongs to other ships too.
+     */
+    fun tagsOf(groupIndex: Int): List<String> = storedTags(groupIndex).filterNot { shouldTagBeDisabled(groupIndex, variant, it) }
 
     fun toggleTag(groupIndex: Int, tag: String) {
-        val tags = tagsOf(groupIndex)
-        saveTags(groupIndex, if (tag in tags) tags - tag else tags + tag)
+        val tags = storedTags(groupIndex)
+        persistTags(shipId, member, groupIndex, loadoutIndex, if (tag in tags) tags - tag else tags + tag)
     }
 
     fun unavailableReason(groupIndex: Int, tag: String): String? {
         if (shouldTagBeDisabled(groupIndex, variant, tag)) return "Can't be used with this group's weapons"
         return isIncompatibleWithExistingTags(tag, tagsOf(groupIndex)).reason
-    }
-
-    fun removeUnavailableTags() {
-        filledGroups().forEach { groupIndex ->
-            val tags = tagsOf(groupIndex)
-            val usableTags = tags.filterNot { shouldTagBeDisabled(groupIndex, variant, it) }
-            if (usableTags != tags) saveTags(groupIndex, usableTags)
-        }
     }
 
     fun fireModeText(groupIndex: Int): String {
