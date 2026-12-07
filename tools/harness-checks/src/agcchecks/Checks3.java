@@ -1,9 +1,11 @@
 package agcchecks;
 
 import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.GunneryContext;
+import com.dp.advancedgunnerycontrol.settings.HotkeySetting;
 import com.dp.advancedgunnerycontrol.settings.Settings;
 import com.dp.advancedgunnerycontrol.typesandvalues.Values;
 import com.dp.advancedgunnerycontrol.typesandvalues.WeaponAITagsKt;
+import com.dp.advancedgunnerycontrol.utils.AGCConsoleCommandsKt;
 import com.dp.advancedgunnerycontrol.utils.WeaponTagUtilsKt;
 import com.dp.advancedgunnerycontrol.weaponais.AGCUtilsKt;
 import com.dp.advancedgunnerycontrol.weaponais.SpecificAIPluginBase;
@@ -14,12 +16,15 @@ import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.WeaponGroupAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import org.json.JSONObject;
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.util.vector.Vector2f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import kotlin.Pair;
 
 import static agcchecks.Checks.TARGET_HULL;
 import static agcchecks.Checks.TEST_HULL;
@@ -30,7 +35,8 @@ import static agcchecks.Checks.firstWeapon;
 final class Checks3 {
 
     static List<Check> all() {
-        return List.of(new EnemySide(), new ZeroVector(), new SuggestedTagPatterns(), new UnusableTagsKept(), new SharedTagFiles());
+        return List.of(new EnemySide(), new ZeroVector(), new SuggestedTagPatterns(), new UnusableTagsKept(), new SharedTagFiles(),
+                new HiddenConflictDropped(), new HotkeyCharacters(), new ConsoleDefaultFile());
     }
 
     // 090c2f2: an enemy ship's custom AI shoots at the player's side, not at its own
@@ -192,6 +198,99 @@ final class Checks3 {
             String detail = "loadout 1 uses " + first + ", loadout 2 uses " + second;
             return first.equals(Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME) && second.equals("AGC_weaponCompGlobalTags_loadout2.json")
                     ? Result.pass(detail) : Result.fail(detail);
+        }
+    }
+
+    // adding a tag drops hidden stored tags that conflict with it, and keeps hidden ones that don't
+    static final class HiddenConflictDropped extends Check {
+        FleetMemberAPI member;
+        String shipId;
+        int group = -1;
+        int loadout;
+        List<String> saved;
+
+        HiddenConflictDropped() { super("hidden-conflict-dropped", 5f); }
+
+        @Override Result tick(float t, float dt) {
+            ShipAPI player = engine.getPlayerShip();
+            member = player == null ? null : player.getFleetMember();
+            if (member == null) return Result.skip("the player ship has no fleet member");
+            ShipVariantAPI variant = member.getVariant();
+            for (int i = 0; i < variant.getWeaponGroups().size(); i++) {
+                if (WeaponAITagsKt.shouldTagBeDisabled(i, variant, "CnsrvPDAmmo") && !WeaponAITagsKt.shouldTagBeDisabled(i, variant, "Opportunist")) {
+                    group = i;
+                    break;
+                }
+            }
+            if (group < 0) return Result.skip("no weapon group of the player ship lacks ammo and can use Opportunist");
+            GunneryContext context = new GunneryContext(player, member, variant);
+            shipId = context.getShipId();
+            loadout = context.getLoadoutIndex();
+            saved = WeaponTagUtilsKt.loadPersistentTags(shipId, member, group, loadout, variant);
+            WeaponTagUtilsKt.persistTags(shipId, member, group, loadout, List.of("ConserveAmmo", "CnsrvPDAmmo"), variant);
+            context.toggleTag(group, "Opportunist");
+            List<String> stored = WeaponTagUtilsKt.loadPersistentTags(shipId, member, group, loadout, variant);
+            String detail = "group " + (group + 1) + " stored [ConserveAmmo, CnsrvPDAmmo] (both hidden), stores " + stored + " after adding Opportunist";
+            return stored.contains("ConserveAmmo") && !stored.contains("CnsrvPDAmmo") && stored.contains("Opportunist") ? Result.pass(detail) : Result.fail(detail);
+        }
+
+        @Override void cleanup() {
+            if (saved != null) WeaponTagUtilsKt.persistTags(shipId, member, group, loadout, saved, member.getVariant());
+            super.cleanup();
+        }
+    }
+
+    // Settings.editme hotkeys: characters and key names work, punctuation too, unreadable keys keep the default
+    static final class HotkeyCharacters extends Check {
+        HotkeyCharacters() { super("hotkey-characters", 5f); }
+
+        @Override Result tick(float t, float dt) {
+            HotkeySetting setting = new HotkeySetting("agcTestHotkey", Keyboard.KEY_K);
+            Map<String, Integer> expected = new HashMap<>();
+            expected.put("j", Keyboard.KEY_J);
+            expected.put("F5", Keyboard.KEY_F5);
+            expected.put(",", Keyboard.KEY_COMMA);
+            expected.put("/", Keyboard.KEY_SLASH);
+            expected.put("[", Keyboard.KEY_LBRACKET);
+            expected.put("§", null);
+            expected.put(" ", null);
+            StringBuilder detail = new StringBuilder();
+            boolean ok = true;
+            for (Map.Entry<String, Integer> e : expected.entrySet()) {
+                Integer got;
+                try {
+                    got = setting.loadImpl(new JSONObject().put("agcTestHotkey", e.getKey()));
+                } catch (Exception ex) {
+                    return Result.fail("reading \"" + e.getKey() + "\" threw " + ex);
+                }
+                detail.append('"').append(e.getKey()).append("\" -> ").append(got).append("; ");
+                if (got == null ? e.getValue() != null : !got.equals(e.getValue())) ok = false;
+            }
+            return ok ? Result.pass(detail.toString()) : Result.fail(detail.toString());
+        }
+    }
+
+    // console backup/restore without a file use the chosen loadout's own shared file
+    static final class ConsoleDefaultFile extends Check {
+        int savedIndex;
+
+        ConsoleDefaultFile() { super("console-default-file", 5f); }
+
+        @Override Result tick(float t, float dt) {
+            if ((Integer) Settings.INSTANCE.getMaxLoadouts().invoke() < 2) return Result.skip("only one loadout");
+            savedIndex = Values.INSTANCE.getStorageIndex();
+            Values.INSTANCE.setStorageIndex(1);
+            Pair<String, Integer> none = AGCConsoleCommandsKt.parseArgs("");
+            Pair<String, Integer> named = AGCConsoleCommandsKt.parseArgs("mine 0");
+            Values.INSTANCE.setStorageIndex(savedIndex);
+            String detail = "on loadout 2: no arguments gave " + none + ", \"mine 0\" gave " + named;
+            return none.getFirst().equals(WeaponTagUtilsKt.sharedWeaponCompGlobalTagsFile(1)) && none.getSecond() == 1
+                    && named.getFirst().equals("mine.json") && named.getSecond() == 0 ? Result.pass(detail) : Result.fail(detail);
+        }
+
+        @Override void cleanup() {
+            Values.INSTANCE.setStorageIndex(savedIndex);
+            super.cleanup();
         }
     }
 }
