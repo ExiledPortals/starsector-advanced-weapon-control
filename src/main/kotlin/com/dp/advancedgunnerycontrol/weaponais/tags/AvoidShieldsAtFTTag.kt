@@ -38,7 +38,7 @@ class AvoidShieldsAtFTTag(
                 computeShieldFactor(solution.target, weapon, ttt) < shieldThreshold
             }
         } else {
-            false
+            true // like AvoidShields, only ships are held back
         }
 
     }
