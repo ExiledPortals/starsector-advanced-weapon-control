@@ -138,6 +138,9 @@ class PolarEntityInWeaponCone(weaponLoc: Vector2f, aimPoint: Vector2f, spreadDeg
             val dist = (weaponLoc - targetLoc).length() + 0.01f
             val targetFacing = (targetLoc - weaponLoc).times_(1f / dist)
             val weaponFacing = (aimPoint - weaponLoc).normaliseNoThrow()
+            // The offset below is the sine of the angle, which is the same in front of and behind the weapon. Something
+            // behind the weapon is never in the cone, unless it is so close that it surrounds the weapon.
+            if (targetFacing * weaponFacing < 0f && dist > radius) return Segment(dist, Pair(0f, 0f))
             val width = radius / dist
             val xDir = Vector2f(weaponFacing.y, -weaponFacing.x) // arbitrary direction orthogonal to weapon facing
             val offset = targetFacing * xDir
