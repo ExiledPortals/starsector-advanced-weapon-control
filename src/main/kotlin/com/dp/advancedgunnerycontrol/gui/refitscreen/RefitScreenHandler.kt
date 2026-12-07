@@ -102,8 +102,11 @@ class RefitScreenHandler {
         val core = getCore() ?: return false
         val refitPanel = getRefitPanel(core)
         val refitMember = refitPanel?.let { getShip(it, false) }?.fleetMember
-        // refit edits a working copy of the variant, so member.variant can be stale
+        // refit edits a working copy of the variant, so member.variant can be stale. With a module of a big ship
+        // selected, the working copy is the module's while the window shows and saves the parent, so it keeps the
+        // parent's own variant there.
         val workingVariant = refitPanel?.let { getCurrentVariant(it) }
+            ?.takeIf { it.hullSpec?.hullId == refitMember?.variant?.hullSpec?.hullId }
         gunneryWindow = CoreGunneryWindow(core, refitMember, workingVariant, ::closeGunneryWindow)
         return true
     }
