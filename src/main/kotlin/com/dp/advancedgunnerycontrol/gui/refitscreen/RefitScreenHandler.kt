@@ -11,6 +11,7 @@ import com.dp.advancedgunnerycontrol.utils.invokeMethodByName
 import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.campaign.CoreUITabId
 import com.fs.starfarer.api.combat.ShipAPI
+import com.fs.starfarer.api.combat.ShipVariantAPI
 import com.fs.starfarer.api.ui.UIPanelAPI
 import com.fs.starfarer.campaign.CampaignState
 import com.fs.state.AppDriver
@@ -99,8 +100,11 @@ class RefitScreenHandler {
             return true
         }
         val core = getCore() ?: return false
-        val refitMember = getRefitPanel(core)?.let { getShip(it, false) }?.fleetMember
-        gunneryWindow = CoreGunneryWindow(core, refitMember, ::closeGunneryWindow)
+        val refitPanel = getRefitPanel(core)
+        val refitMember = refitPanel?.let { getShip(it, false) }?.fleetMember
+        // refit edits a working copy of the variant, so member.variant can be stale
+        val workingVariant = refitPanel?.let { getCurrentVariant(it) }
+        gunneryWindow = CoreGunneryWindow(core, refitMember, workingVariant, ::closeGunneryWindow)
         return true
     }
 
@@ -116,6 +120,11 @@ class RefitScreenHandler {
         refitPanelAnchorX = refitPanel?.position?.centerX ?: 0f
         refitPanelAnchorY = refitPanel?.position?.centerY ?: 0f
         return refitPanel
+    }
+
+    private fun getCurrentVariant(refitPanel: UIPanelAPI): ShipVariantAPI? {
+        val shipDisplay = invokeMethodByName("getShipDisplay", refitPanel, narrativeContext = "getCurrentVariant, getting ship display") ?: return null
+        return invokeMethodByName("getCurrentVariant", shipDisplay, narrativeContext = "getCurrentVariant, getting the working variant") as? ShipVariantAPI
     }
 
     private fun getShip(refitPanel: UIPanelAPI, sync: Boolean = true): ShipAPI?{

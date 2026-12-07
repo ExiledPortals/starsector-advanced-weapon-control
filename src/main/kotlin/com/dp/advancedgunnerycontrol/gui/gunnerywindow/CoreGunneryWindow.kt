@@ -1,10 +1,16 @@
 package com.dp.advancedgunnerycontrol.gui.gunnerywindow
 
 import com.fs.starfarer.api.Global
+import com.fs.starfarer.api.combat.ShipVariantAPI
 import com.fs.starfarer.api.fleet.FleetMemberAPI
 import com.fs.starfarer.api.ui.UIPanelAPI
 
-class CoreGunneryWindow(private val core: UIPanelAPI, member: FleetMemberAPI?, onCloseRequested: () -> Unit) {
+class CoreGunneryWindow(
+    private val core: UIPanelAPI,
+    member: FleetMemberAPI?,
+    memberVariant: ShipVariantAPI?,
+    onCloseRequested: () -> Unit
+) {
     private val blockerPlugin = InputBlockerPlugin()
     private val windowPlugin = GunneryWindowPlugin(onCloseRequested)
     private val blocker = Global.getSettings().createCustom(screenWidth(), screenHeight(), blockerPlugin)
@@ -13,7 +19,7 @@ class CoreGunneryWindow(private val core: UIPanelAPI, member: FleetMemberAPI?, o
     init {
         blockerPlugin.panel = blocker
         windowPlugin.panel = content
-        windowPlugin.window = GunneryWindow(content, fullWindowWidth(), fullWindowHeight(), member)
+        windowPlugin.window = GunneryWindow(content, fullWindowWidth(), fullWindowHeight(), member, memberVariant)
         core.addComponent(blocker).inTL(0f, 0f)
         core.addComponent(content).inTL(SCREEN_MARGIN, SCREEN_MARGIN)
     }

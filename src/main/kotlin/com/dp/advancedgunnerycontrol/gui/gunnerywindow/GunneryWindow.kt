@@ -11,6 +11,7 @@ import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.ROW_GAP
 import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.ScrollingColumn
 import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.ShipPreview
 import com.fs.starfarer.api.Global
+import com.fs.starfarer.api.combat.ShipVariantAPI
 import com.fs.starfarer.api.fleet.FleetMemberAPI
 import com.fs.starfarer.api.ui.CustomPanelAPI
 import com.fs.starfarer.combat.entities.Ship
@@ -28,7 +29,9 @@ class GunneryWindow(
     private val root: CustomPanelAPI,
     private val width: Float,
     private val height: Float,
-    initialMember: FleetMemberAPI?
+    private val initialMember: FleetMemberAPI?,
+    /** The variant to edit for [initialMember] instead of its own, such as refit's working copy. */
+    private val initialMemberVariant: ShipVariantAPI? = null
 ) {
     private val members = Global.getSector().playerFleet.membersWithFightersCopy.filter { !it.isFighterWing }
     private val listTop = WINDOW_MARGIN + HEADING_HEIGHT + ROW_GAP
@@ -82,7 +85,8 @@ class GunneryWindow(
     }
 
     private fun createGunneryPanel(ship: Ship, member: FleetMemberAPI): GunneryPanel {
-        val context = GunneryContext(ship, member, member.variant)
+        val variant = initialMemberVariant?.takeIf { member == initialMember } ?: member.variant
+        val context = GunneryContext(ship, member, variant)
         val panelWidth = width - panelLeft - WINDOW_MARGIN
         val panelHeight = height - WINDOW_MARGIN * 2
         return GunneryPanel(root, { it.inTL(panelLeft, WINDOW_MARGIN) }, context, panelWidth, panelHeight).also { it.show() }
