@@ -86,7 +86,10 @@ private fun generateCommander(mode: ShipModes, ship: ShipAPI): ShipCommandGenera
 }
 
 fun shouldNotOverrideShipAI(ship: ShipAPI): Boolean{
-    return ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_DO_NOT_OVERWRITE_AI_KEY) || ship.shipAI?.javaClass?.name == Values.COOP_MOD_SHIP_AI_NAME
+    if (ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_DO_NOT_OVERWRITE_AI_KEY)) return true
+    // ship.shipAI is the game's container around the Co-op AI, never the Co-op AI itself
+    val runningAI = ship.shipAI?.let { innerShipAI(it) } ?: return false
+    return runningAI.javaClass.name == Values.COOP_MOD_SHIP_AI_NAME
 }
 
 fun assignShipModes(modes: List<String>, ship: ShipAPI, forceAssign: Boolean = false) {
