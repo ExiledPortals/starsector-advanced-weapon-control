@@ -1,6 +1,5 @@
 package com.dp.advancedgunnerycontrol.typesandvalues
 
-import com.dp.advancedgunnerycontrol.gui.AGCGUI
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.utils.InShipShipModeStorage
 import com.dp.advancedgunnerycontrol.utils.doesShipHaveLocalShipModes
@@ -151,13 +150,13 @@ fun loadPersistedShipModes(shipId: String, loadoutIndex: Int): List<String> {
 }
 
 fun addPersistentShipMode(shipId: String, loadoutIndex: Int, mode: String){
-    val modes = loadPersistedShipModes(shipId, AGCGUI.storageIndex)
+    val modes = loadPersistedShipModes(shipId, loadoutIndex)
     val newModes = (modes + mode).toSet().toList()
     persistShipModes(shipId, loadoutIndex, newModes)
 }
 
 fun removePersistentShipMode(shipId: String, loadoutIndex: Int, mode: String){
-    val modes = loadPersistedShipModes(shipId, AGCGUI.storageIndex)
+    val modes = loadPersistedShipModes(shipId, loadoutIndex)
     persistShipModes(shipId, loadoutIndex, modes.filter { it != mode })
 }
 
