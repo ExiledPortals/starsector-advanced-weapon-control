@@ -173,11 +173,13 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
     private fun initNewlyDeployedShips(deployedShips: List<String>?) {
         deployedShips?.let { fleetShips ->
             if (fleetShips.isEmpty()) return
-            // at least when deploying multiple ships, this should be faster than searching each time
-            val ships = engine.ships.associateBy { it.fleetMemberId }
-                .filter { it.value?.owner == 0 }.filter { fleetShips.contains(it.key) }
+            val deployedIds = fleetShips.toSet()
+            // Station modules come along with their parent, so they count as deployed when their parent is.
+            val ships = engine.ships.filterNotNull().filter { ship ->
+                ship.owner == 0 && (ship.fleetMemberId in deployedIds || ship.parentStation?.fleetMemberId in deployedIds)
+            }
             if (ships.isEmpty()) return
-            reloadShips(Values.storageIndex, ships.values.toList())
+            reloadShips(Values.storageIndex, ships)
         }
     }
 
