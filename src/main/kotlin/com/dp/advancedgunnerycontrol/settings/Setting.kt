@@ -4,12 +4,13 @@ import com.fs.starfarer.api.Global
 import org.json.JSONException
 import org.json.JSONObject
 import org.lazywizard.lazylib.ext.json.getFloat
+import org.lwjgl.input.Keyboard
 
 // Note: I can't seem to find any info on template/generics-specialization or SFINAE in Kotlin,
 // so instead I implemented a "when value is type XYZ" switch
 // This whole thing feels unsatisfying...
 // Note: Probably should have used delegate
-open class Setting<T>(private val key: String, private val defaultValue: T, private val getFromLunaSettingsIfPossible: Boolean = true) {
+open class Setting<T>(protected val key: String, private val defaultValue: T, private val getFromLunaSettingsIfPossible: Boolean = true) {
     var value: T = defaultValue
     val lunaSettingHandler = LunaSettingHandler(key, defaultValue)
 
@@ -74,5 +75,18 @@ open class Setting<T>(private val key: String, private val defaultValue: T, priv
 
     fun resetToDefault(){
         value = defaultValue
+    }
+}
+
+/**
+ * A key code. Luna stores it as a number; settings.editme gives a character such as "j" (or a LWJGL key name such as "F5").
+ */
+class HotkeySetting(key: String, defaultValue: Int) : Setting<Int>(key, defaultValue) {
+    override fun loadImpl(json: JSONObject): Int? {
+        return when (val raw = json.get(key)) {
+            is Number -> raw.toInt()
+            is String -> raw.trim().takeIf { it.isNotEmpty() }?.let { Keyboard.getKeyIndex(it.uppercase()) }
+            else -> null
+        }
     }
 }

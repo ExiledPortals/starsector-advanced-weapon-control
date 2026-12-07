@@ -18,6 +18,10 @@ open class SettingsDefinition {
         }
     }
 
+    protected fun addHotkeySetting(key: String, defaultValue: Int): Setting<Int> {
+        return HotkeySetting(key, defaultValue).also { settinglist.add(it) }
+    }
+
     fun loadSettings() {
         readSettings()
         applySettings()
