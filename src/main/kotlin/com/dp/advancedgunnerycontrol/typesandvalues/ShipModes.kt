@@ -1,7 +1,7 @@
 package com.dp.advancedgunnerycontrol.typesandvalues
 
 import com.dp.advancedgunnerycontrol.settings.Settings
-import com.dp.advancedgunnerycontrol.utils.InShipShipModeStorage
+import com.dp.advancedgunnerycontrol.utils.inShipShipModes
 import com.dp.advancedgunnerycontrol.utils.doesShipHaveLocalShipModes
 import com.dp.advancedgunnerycontrol.utils.generateUniversalFleetMemberId
 import com.dp.advancedgunnerycontrol.weaponais.shipais.*
@@ -126,13 +126,7 @@ fun persistShipModes(shipId: String, loadoutIndex: Int, tags: List<String>) {
 }
 
 fun saveShipModesInShip(ship: ShipAPI, tags: List<String>, storageIndex: Int) {
-    if (!ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_SHIP_MODES_KEY)) {
-        ship.setCustomData(Values.CUSTOM_SHIP_DATA_SHIP_MODES_KEY, InShipShipModeStorage())
-    }
-    (ship.customData[Values.CUSTOM_SHIP_DATA_SHIP_MODES_KEY] as? InShipShipModeStorage)?.modes?.set(
-        storageIndex,
-        tags.toMutableList()
-    )
+    inShipShipModes.set(ship, storageIndex, tags.toList())
 }
 
 fun saveShipModes(ship: ShipAPI, loadoutIndex: Int, tags: List<String>) {
@@ -160,10 +154,7 @@ fun removePersistentShipMode(shipId: String, loadoutIndex: Int, mode: String){
     persistShipModes(shipId, loadoutIndex, modes.filter { it != mode })
 }
 
-fun loadShipModesFromShip(ship: ShipAPI, storageIndex: Int): List<String> {
-    return (ship.customData[Values.CUSTOM_SHIP_DATA_SHIP_MODES_KEY] as? InShipShipModeStorage)?.modes?.get(storageIndex)
-        ?: emptyList()
-}
+fun loadShipModesFromShip(ship: ShipAPI, storageIndex: Int): List<String> = inShipShipModes.get(ship, storageIndex) ?: emptyList()
 
 fun loadShipModes(ship: ShipAPI, loadoutIndex: Int): List<String> {
     if (Settings.enableCombatChangePersistence() || !doesShipHaveLocalShipModes(ship, loadoutIndex)) {
