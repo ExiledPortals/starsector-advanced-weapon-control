@@ -31,17 +31,22 @@ open class CustomShipAI(
         }
     }
 
-    override fun setDoNotFireDelay(p0: Float) {
+    /**
+     * Runs [action] with [baseAI] installed as the ship's AI. The game's BasicShipAI refuses to run unless it is the
+     * ship's active AI. This AI is put back even if [action] throws, so the ship doesn't keep running without its modes.
+     */
+    private inline fun <T> asBaseAI(action: () -> T): T {
         ship.shipAI = baseAI
-        baseAI.setDoNotFireDelay(p0)
-        ship.shipAI = this
+        try {
+            return action()
+        } finally {
+            ship.shipAI = this
+        }
     }
 
-    override fun forceCircumstanceEvaluation() {
-        ship.shipAI = baseAI
-        baseAI.forceCircumstanceEvaluation()
-        ship.shipAI = this
-    }
+    override fun setDoNotFireDelay(p0: Float) = asBaseAI { baseAI.setDoNotFireDelay(p0) }
+
+    override fun forceCircumstanceEvaluation() = asBaseAI { baseAI.forceCircumstanceEvaluation() }
 
     override fun advance(p0: Float) {
         if(shouldNotOverrideShipAI(ship)){
@@ -49,9 +54,7 @@ open class CustomShipAI(
             return
         }
         advanceImpl(p0)
-        ship.shipAI = baseAI
-        baseAI.advance(p0)
-        ship.shipAI = this
+        asBaseAI { baseAI.advance(p0) }
     }
 
     protected fun advanceImpl(p0: Float) {
@@ -76,20 +79,11 @@ open class CustomShipAI(
         if (commanders.any { it.shouldReevaluate() }) forceCircumstanceEvaluation()
     }
 
-    override fun needsRefit(): Boolean {
-        ship.shipAI = baseAI
-        val result = baseAI.needsRefit()
-        ship.shipAI = this
-        return result
-    }
+    override fun needsRefit(): Boolean = asBaseAI { baseAI.needsRefit() }
 
     override fun getAIFlags(): ShipwideAIFlags? = baseAI.aiFlags
 
-    override fun cancelCurrentManeuver() {
-        ship.shipAI = baseAI
-        baseAI.cancelCurrentManeuver()
-        ship.shipAI = this
-    }
+    override fun cancelCurrentManeuver() = asBaseAI { baseAI.cancelCurrentManeuver() }
 
     override fun getConfig(): ShipAIConfig? = baseAI.config
 }
