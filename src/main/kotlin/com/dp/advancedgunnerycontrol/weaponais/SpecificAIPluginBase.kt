@@ -94,10 +94,11 @@ abstract class SpecificAIPluginBase(
     }
 
     protected fun advanceWithCustomAI() {
-        var potentialTargets = calculateFiringSolutions(
+        var potentialTargets = (calculateFiringSolutions(
             getRelevantEntitiesWithinRange().filter { isHostile(it) }
         ).filter { isInRange(it.aimPoint, effectiveCollRadius(it.target)) } +
                 calculateFiringSolutions(getRelevenEntitiesOutOfRange().filter { isHostile(it) })
+                ).filter { canAimAt(it) }
 
 
         val allies = getFriendlies()
@@ -210,6 +211,16 @@ abstract class SpecificAIPluginBase(
 
     override fun getTargetMissile(): MissileAPI? {
         return solution?.target as? MissileAPI
+    }
+
+    /**
+     * The game stops a weapon at the edge of its arc and fires along wherever it points, so like the vanilla autofire
+     * AI, only pick targets inside the arc (with some room for the target's size). Weapons that don't aim, such as
+     * guided missiles, can take any target.
+     */
+    private fun canAimAt(solution: FiringSolution): Boolean {
+        if (!isAimable(weapon)) return true
+        return isWithinArc(solution.aimPoint, effectiveCollRadius(solution.target))
     }
 
     protected fun isWithinArc(entity: CombatEntityAPI): Boolean {
