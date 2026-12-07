@@ -18,8 +18,9 @@ import com.fs.starfarer.api.loading.WeaponGroupType
 
 const val WEAPON_GROUP_COUNT = 7
 
-class GunneryContext(val ship: ShipAPI, val member: FleetMemberAPI, val variant: ShipVariantAPI) {
-    val shipId: String = generateUniversalFleetMemberId(ship)
+class GunneryContext(val shipId: String, val member: FleetMemberAPI, val variant: ShipVariantAPI) {
+    constructor(ship: ShipAPI, member: FleetMemberAPI, variant: ShipVariantAPI) :
+        this(generateUniversalFleetMemberId(ship), member, variant)
 
     val loadoutIndex: Int
         get() = Values.storageIndex

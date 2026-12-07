@@ -25,7 +25,7 @@ private val compatibilityChecks = listOf(
     CompatibilityCheck("Weapon arcs", "Arcs are not drawn in the preview.") {
         "renderers not found".takeIf { GameRenderers.instance == null }
     },
-    CompatibilityCheck("Gunnery window", "The window falls back to the old UI.") {
+    CompatibilityCheck("Ship preview", "The gunnery window shows no ship preview.") {
         "refit advance flag not found".takeIf { !RefitAdvanceFlag.isSupported }
     }
 )

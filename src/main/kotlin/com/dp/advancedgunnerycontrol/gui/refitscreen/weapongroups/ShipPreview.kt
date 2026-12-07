@@ -18,7 +18,7 @@ private class ShipPreviewPlugin(private val hoveredSlotIds: () -> List<String>) 
     var ship: Ship? = null
 
     override fun render(alphaMult: Float) {
-        NewGuiFallback.guarded("ship preview") { renderPreview(alphaMult) }
+        NewGuiFallback.optional("ship preview") { renderPreview(alphaMult) }
     }
 
     private fun renderPreview(alphaMult: Float) {
@@ -29,7 +29,7 @@ private class ShipPreviewPlugin(private val hoveredSlotIds: () -> List<String>) 
             clipTo(area)
             val frame = frameShipIn(shownShip, area)
             shipDrawing.draw(shownShip, frame, alphaMult)
-            drawWeaponArcs(shownShip, hoveredSlots(shownShip), frame, alphaMult)
+            NewGuiFallback.optional("weapon arcs") { drawWeaponArcs(shownShip, hoveredSlots(shownShip), frame, alphaMult) }
         } finally {
             GL11.glPopAttrib()
         }

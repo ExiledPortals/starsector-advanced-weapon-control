@@ -81,12 +81,13 @@ class GunneryWindow(
         val ship = createPreviewShip(member)
         previewShip = ship
         preview.advance(ship)
-        gunneryPanel = ship?.let { createGunneryPanel(it, member) }
+        gunneryPanel = createGunneryPanel(ship, member)
     }
 
-    private fun createGunneryPanel(ship: Ship, member: FleetMemberAPI): GunneryPanel {
+    /** The tag controls work without a preview ship; fleet members that aren't modules use their own id. */
+    private fun createGunneryPanel(ship: Ship?, member: FleetMemberAPI): GunneryPanel {
         val variant = initialMemberVariant?.takeIf { member == initialMember } ?: member.variant
-        val context = GunneryContext(ship, member, variant)
+        val context = if (ship != null) GunneryContext(ship, member, variant) else GunneryContext(member.id, member, variant)
         val panelWidth = width - panelLeft - WINDOW_MARGIN
         val panelHeight = height - WINDOW_MARGIN * 2
         return GunneryPanel(root, { it.inTL(panelLeft, WINDOW_MARGIN) }, context, panelWidth, panelHeight).also { it.show() }
