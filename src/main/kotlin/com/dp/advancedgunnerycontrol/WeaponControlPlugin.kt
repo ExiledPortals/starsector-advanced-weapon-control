@@ -79,6 +79,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
 
         if (ship.weaponGroupsCopy?.getOrNull(index) == ship.selectedGroupAPI) {
             printMessage("Please don't select weapon groups immediately after merging. Aborting...")
+            return
         }
 
         if (ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_ARE_WEAPONS_MERGED_KEY)) {
