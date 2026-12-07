@@ -310,9 +310,9 @@ fun applySuggestedModes(
 }
 
 // Compiled suggested-tag keys. Null for keys that aren't valid patterns, such as weapon ids with brackets in them.
-private val suggestionKeyPatterns = HashMap<String, Regex?>()
+private val weaponKeyPatterns = HashMap<String, Regex?>()
 
-private fun suggestionKeyPattern(key: String): Regex? = suggestionKeyPatterns.getOrPut(key) {
+private fun weaponKeyPattern(key: String): Regex? = weaponKeyPatterns.getOrPut(key) {
     try {
         Regex(key)
     } catch (e: PatternSyntaxException) {
@@ -320,9 +320,12 @@ private fun suggestionKeyPattern(key: String): Regex? = suggestionKeyPatterns.ge
     }
 }
 
+/** Whether a weapon id is listed under a key that is either the id itself or a pattern; a key that isn't a valid pattern only matches its exact id. */
+fun weaponIdMatchesKey(key: String, weaponId: String): Boolean = key == weaponId || weaponKeyPattern(key)?.matches(weaponId) == true
+
 /** Suggested tags for a weapon: those listed under its exact id, else under the first key that matches it as a pattern. */
 fun getSuggestedModesForWeaponId(weaponID: String) : List<String>{
     val suggestions = Settings.getCurrentSuggestedTags()
     suggestions[weaponID]?.let { return it }
-    return suggestions.entries.firstOrNull { suggestionKeyPattern(it.key)?.matches(weaponID) == true }?.value ?: emptyList()
+    return suggestions.entries.firstOrNull { weaponIdMatchesKey(it.key, weaponID) }?.value ?: emptyList()
 }
