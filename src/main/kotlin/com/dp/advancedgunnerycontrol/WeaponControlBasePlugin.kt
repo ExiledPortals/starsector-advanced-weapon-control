@@ -34,14 +34,22 @@ class WeaponControlBasePlugin : BaseModPlugin() {
 
         Global.getSector().addTransientScript(GUIShower())
         if(Settings.shareTagsBetweenCampaigns()){
-            restoreWeaponCompGlobalTagsFromFile()
+            try {
+                restoreWeaponCompGlobalTagsFromFile()
+            } catch (e: Exception) {
+                Global.getLogger(this.javaClass).error("Could not load the tags shared between campaigns", e)
+            }
         }
     }
 
     override fun afterGameSave() {
         super.afterGameSave()
         if(Settings.shareTagsBetweenCampaigns()){
-            backupWeaponCompGlobalTagsToFile()
+            try {
+                backupWeaponCompGlobalTagsToFile()
+            } catch (e: Exception) {
+                Global.getLogger(this.javaClass).error("Could not save the tags shared between campaigns", e)
+            }
         }
     }
 
