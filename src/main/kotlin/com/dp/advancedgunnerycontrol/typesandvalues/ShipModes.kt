@@ -6,6 +6,7 @@ import com.dp.advancedgunnerycontrol.utils.InShipShipModeStorage
 import com.dp.advancedgunnerycontrol.utils.doesShipHaveLocalShipModes
 import com.dp.advancedgunnerycontrol.utils.generateUniversalFleetMemberId
 import com.dp.advancedgunnerycontrol.weaponais.shipais.*
+import com.fs.starfarer.api.combat.ShipAIPlugin
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.combat.ai.BasicShipAI
 import java.lang.ref.WeakReference
@@ -89,21 +90,28 @@ fun shouldNotOverrideShipAI(ship: ShipAPI): Boolean{
 }
 
 fun assignShipModes(modes: List<String>, ship: ShipAPI, forceAssign: Boolean = false) {
-    if (ship.shipAI == null) return
+    val currentAI = ship.shipAI ?: return
     if(shouldNotOverrideShipAI(ship)) return
-    // ship.resetDefaultAI()
     if (ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_SHIP_AI_KEY)) {
         ship.customData.remove(Values.CUSTOM_SHIP_DATA_SHIP_AI_KEY)
     }
+    // drop the previous ship modes, so they are replaced instead of stacked
+    val runningAI = innerShipAI(currentAI)
+    if (runningAI is CustomShipAI) ship.shipAI = unwrapCustomShipAI(runningAI)
+    val baseAI = ship.shipAI ?: return
     val shipModes = modes.mapNotNull { shipModeFromString[it] }
     if (!forceAssign && (shipModes.contains(ShipModes.DEFAULT) || shipModes.isEmpty())) return
-
-    val baseAI = ship.shipAI ?: return
 
     val commanders = shipModes.map { generateCommander(it, ship) }
     val customAI = CustomShipAI(baseAI, ship, commanders)
     ship.setCustomData(Values.CUSTOM_SHIP_DATA_SHIP_AI_KEY, WeakReference(customAI))
     ship.shipAI = customAI
+}
+
+private fun unwrapCustomShipAI(ai: CustomShipAI): ShipAIPlugin {
+    var current: ShipAIPlugin = ai
+    while (current is CustomShipAI) current = innerShipAI(current.baseAI)
+    return current
 }
 
 fun hasCustomAI(ship: ShipAPI): Boolean {

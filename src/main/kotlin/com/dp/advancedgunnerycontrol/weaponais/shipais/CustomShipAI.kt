@@ -7,7 +7,7 @@ import org.lwjgl.util.vector.Vector2f
 
 
 open class CustomShipAI(
-    protected val baseAI: ShipAIPlugin,
+    val baseAI: ShipAIPlugin,
     protected val ship: ShipAPI,
     protected val commanders: List<ShipCommandGenerator>
 ) : ShipAIPlugin {
