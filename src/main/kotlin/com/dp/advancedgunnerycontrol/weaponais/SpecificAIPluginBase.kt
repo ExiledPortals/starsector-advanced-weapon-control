@@ -129,7 +129,9 @@ abstract class SpecificAIPluginBase(
         val allies = CombatUtils.getShipsWithinRange(weapon.location, weapon.range + 500f).filter { it != weapon.ship }.filter {
             (it.owner == weapon.ship.owner || (it.owner == NEUTRAL_OWNER && shouldConsiderNeutralsAsFriendlies())) && !it.isFighter
         }.filter { // prevent weapons from worrying about friendly fire against modules of the own ship
-            (it.parentStation != weapon.ship) && (it.childModulesCopy?.contains(weapon.ship) != true)
+            val ownStation = weapon.ship.parentStation
+            (it.parentStation != weapon.ship) && (it.childModulesCopy?.contains(weapon.ship) != true) &&
+                    (ownStation == null || it.parentStation != ownStation)
         }
 
         return calculateFiringSolutions(allies).filter { isInRange(it.aimPoint, effectiveCollRadius(it.target) * Settings.customAIFriendlyFireCaution()) }
