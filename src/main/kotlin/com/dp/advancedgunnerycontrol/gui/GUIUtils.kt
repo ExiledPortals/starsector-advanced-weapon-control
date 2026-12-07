@@ -81,7 +81,7 @@ fun usesAmmo(groupIndex: Int, sh: FleetMemberAPI): Boolean = usesAmmo(groupIndex
 
 fun usesAmmo(groupIndex: Int, variant: ShipVariantAPI): Boolean {
     val group = variant.weaponGroups[groupIndex]
-    return group.slots.mapNotNull { Global.getSettings().getWeaponSpec(variant.getWeaponId(it)) }.any {
+    return group.slots.mapNotNull { variant.getWeaponId(it) }.map { Global.getSettings().getWeaponSpec(it) }.any {
         it.usesAmmo()
     }
 }
