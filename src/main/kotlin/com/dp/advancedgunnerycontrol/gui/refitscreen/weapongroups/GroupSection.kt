@@ -13,7 +13,7 @@ const val SECTION_GAP = 14f
 fun GunneryCanvas.addGroupSection(context: GunneryContext, groupIndex: Int, x: Float, y: Float, width: Float): Float {
     addHeading("Group ${groupIndex + 1}: ${context.weaponSummary(groupIndex)}", x, y, width)
     var nextY = y + HEADING_HEIGHT + ROW_GAP
-    groupTagsByCategory(Settings.getCurrentWeaponTagList()).forEach { (category, tags) ->
+    groupTagsByCategory(Settings.getAdvancedWeaponTagList()).forEach { (category, tags) ->
         nextY = addCategoryRow(context, groupIndex, category, tags, x, nextY, width)
     }
     return addFireModeRow(context, groupIndex, x, nextY) + SECTION_GAP

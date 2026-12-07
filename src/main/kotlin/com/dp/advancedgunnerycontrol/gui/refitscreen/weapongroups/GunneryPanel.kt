@@ -24,7 +24,6 @@ class GunneryPanel(
     private var shownSignature: List<List<String>?> = emptyList()
 
     fun show() {
-        Settings.isAdvancedMode = true
         rebuild()
     }
 

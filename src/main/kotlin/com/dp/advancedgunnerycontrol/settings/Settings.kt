@@ -120,16 +120,18 @@ object Settings : SettingsDefinition() {
     var tagStorageByWeaponComposition: List<StorageBase<String, List<String>>> = listOf()
 
     fun getCurrentWeaponTagList() : List<String>{
-        if(isAdvancedMode){
-            return when(listVariant()){
-                "classic" -> classicTagList()
-                "novice" -> noviceTagList()
-                "complete" -> completeTagList()
-                else -> noviceTagList()
-            }
-
-        }
+        if(isAdvancedMode) return getAdvancedWeaponTagList()
         return simpleTagList()
+    }
+
+    /** The tag list advanced mode shows, whichever mode the player chose. */
+    fun getAdvancedWeaponTagList() : List<String>{
+        return when(listVariant()){
+            "classic" -> classicTagList()
+            "novice" -> noviceTagList()
+            "complete" -> completeTagList()
+            else -> noviceTagList()
+        }
     }
 
     override fun readSettings() {
