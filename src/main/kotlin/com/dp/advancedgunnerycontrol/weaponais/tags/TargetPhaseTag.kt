@@ -13,11 +13,7 @@ class TargetPhaseTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
 
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = isPhaseShip(entity)
 
-    override fun shouldFire(solution: FiringSolution): Boolean = true
-
     override fun isBaseAiOverridable(): Boolean = true
-
-    override fun avoidDebris(): Boolean = false
 
     private fun isPhaseShip(entity: CombatEntityAPI): Boolean = (entity as? ShipAPI)?.hasPhaseCloak() == true
 }

@@ -24,7 +24,5 @@ class ConservePDAmmoTag(weapon: WeaponAPI, private val ammoThreshold: Float) : W
 
     override fun isBaseAiOverridable(): Boolean = true
 
-    override fun avoidDebris(): Boolean = false
-
     override fun isValid(): Boolean = super.isValid() && weapon.usesAmmo()
 }

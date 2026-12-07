@@ -11,13 +11,9 @@ class FluxTag(weapon: WeaponAPI, private val threshold: Float) : WeaponAITagBase
         return (weapon.ship?.fluxLevel ?: 0f) <= threshold
     }
 
-    override fun computeTargetPriorityModifier(solution: FiringSolution): Float = 1.0f
-
     override fun shouldFire(solution: FiringSolution): Boolean {
         return (weapon.ship?.fluxLevel ?: 0f) <= threshold
     }
 
     override fun isBaseAiOverridable(): Boolean = false
-
-    override fun avoidDebris(): Boolean = false
 }

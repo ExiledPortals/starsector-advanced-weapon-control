@@ -22,14 +22,10 @@ class ReduceRoFTag(weapon: WeaponAPI, factor: Float) : WeaponAITagBase(weapon) {
     // Only the timing of shots changes, so whatever the vanilla AI targets is fine.
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = true
 
-    override fun computeTargetPriorityModifier(solution: FiringSolution): Float = 1f
-
     override fun shouldFire(solution: FiringSolution): Boolean {
         if (weapon.isFiring) lastFiredAt = now
         return now - lastFiredAt > totalCooldown
     }
 
     override fun isBaseAiOverridable(): Boolean = false
-
-    override fun avoidDebris(): Boolean = false
 }

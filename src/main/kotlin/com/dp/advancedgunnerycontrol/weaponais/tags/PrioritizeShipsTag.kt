@@ -12,9 +12,5 @@ class PrioritizeShipsTag(weapon: WeaponAPI, private val multiplier: Float) : Wea
 
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = (entity as? ShipAPI)?.isFighter == false
 
-    override fun shouldFire(solution: FiringSolution): Boolean = true
-
     override fun isBaseAiOverridable(): Boolean = true
-
-    override fun avoidDebris(): Boolean = false
 }

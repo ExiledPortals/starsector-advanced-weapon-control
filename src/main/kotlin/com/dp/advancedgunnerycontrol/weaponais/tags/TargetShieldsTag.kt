@@ -31,6 +31,4 @@ class TargetShieldsTag(weapon: WeaponAPI, private val threshold: Float = Setting
     }
 
     override fun isBaseAiOverridable(): Boolean = true
-
-    override fun avoidDebris(): Boolean = false
 }

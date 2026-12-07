@@ -22,8 +22,6 @@ class AvoidPhaseTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
 
     override fun isBaseAiOverridable(): Boolean = true
 
-    override fun avoidDebris(): Boolean = false
-
     private fun mayBePhasedWhenShotConnects(solution: FiringSolution): Boolean {
         if (solution.target !is ShipAPI) return false
         if (!solution.target.hasPhaseCloak()) return false

@@ -44,6 +44,4 @@ class TargetShieldsAtFTTag(
     }
 
     override fun isBaseAiOverridable(): Boolean = true
-
-    override fun avoidDebris(): Boolean = false
 }

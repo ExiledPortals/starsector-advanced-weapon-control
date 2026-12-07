@@ -23,8 +23,5 @@ class PrioritisePDTag(weapon: WeaponAPI, private val multiplier: Float) : Weapon
             (solution.target as? ShipAPI)?.let { bigness(it) } ?: 10f
         }
     }
-
-    override fun shouldFire(solution: FiringSolution): Boolean = true
     override fun isBaseAiOverridable(): Boolean = true
-    override fun avoidDebris(): Boolean = false
 }

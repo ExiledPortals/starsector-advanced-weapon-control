@@ -8,9 +8,5 @@ class PrioritizeHealthyTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
         return 1f / (solution.target.hullLevel * solution.target.hullLevel + 0.0001f)
     }
 
-    override fun shouldFire(solution: FiringSolution): Boolean = true
-
     override fun isBaseAiOverridable(): Boolean = false
-
-    override fun avoidDebris(): Boolean = false
 }

@@ -45,9 +45,5 @@ class PrioritizeDense(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
         return found
     }
 
-    override fun shouldFire(solution: FiringSolution): Boolean = true
-
     override fun isBaseAiOverridable(): Boolean = true
-
-    override fun avoidDebris(): Boolean = false
 }

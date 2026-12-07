@@ -23,12 +23,13 @@ abstract class WeaponAITagBase(protected val weapon: WeaponAPI) {
      */
     open fun addFarAwayTargets(): List<CombatEntityAPI> = emptyList()
 
-    abstract fun computeTargetPriorityModifier(solution: FiringSolution): Float
+    /** Multiplies the target's priority; lower is preferred. 1 leaves it alone. */
+    open fun computeTargetPriorityModifier(solution: FiringSolution): Float = 1f
 
     /**
      * weapon will fire if ALL tags return true. So, by default, tags should return true
      */
-    abstract fun shouldFire(solution: FiringSolution): Boolean
+    open fun shouldFire(solution: FiringSolution): Boolean = true
 
     /**
      * if ANY tag returns true, custom AI can be used. If all tags return false, only the base AI will run and the only
@@ -41,7 +42,7 @@ abstract class WeaponAITagBase(protected val weapon: WeaponAPI) {
     /**
      * if any tag returns true here, the weapon will hold fire if debris is blocking the shot
      */
-    abstract fun avoidDebris(): Boolean
+    open fun avoidDebris(): Boolean = false
 
     open fun isBaseAiValid(entity: CombatEntityAPI): Boolean {
         return isValidTarget(entity)

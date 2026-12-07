@@ -13,9 +13,5 @@ class PrioritizeMissilesTag(weapon: WeaponAPI, private val multiplier: Float) : 
 
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = entity is MissileAPI
 
-    override fun shouldFire(solution: FiringSolution): Boolean = true
-
     override fun isBaseAiOverridable(): Boolean = true
-
-    override fun avoidDebris(): Boolean = false
 }

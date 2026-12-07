@@ -17,8 +17,6 @@ class RangeTag(weapon: WeaponAPI, private val threshold: Float) : WeaponAITagBas
 
     override fun isBaseAiOverridable(): Boolean = true
 
-    override fun avoidDebris(): Boolean = false
-
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean {
         return isInRange(entity.location)
     }

@@ -8,9 +8,5 @@ class PrioritizeWoundedTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
         return solution.target.hullLevel * solution.target.hullLevel
     }
 
-    override fun shouldFire(solution: FiringSolution): Boolean = true
-
     override fun isBaseAiOverridable(): Boolean = false
-
-    override fun avoidDebris(): Boolean = false
 }
