@@ -2,8 +2,8 @@ package com.dp.advancedgunnerycontrol.weaponais.shipais
 
 import com.dp.advancedgunnerycontrol.weaponais.NEUTRAL_OWNER
 import com.dp.advancedgunnerycontrol.weaponais.isEnemyOf
-import com.dp.advancedgunnerycontrol.weaponais.getAverageArmor
-import com.dp.advancedgunnerycontrol.weaponais.getMaxArmor
+import com.dp.advancedgunnerycontrol.weaponais.getTotalArmor
+import com.dp.advancedgunnerycontrol.weaponais.getMaxTotalArmor
 import com.fs.starfarer.api.combat.DamageType
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.ShipCommand
@@ -38,8 +38,8 @@ class VentShipAI(
         val enemyMissiles =
             CombatUtils.getMissilesWithinRange(ship.location, SCANNING_RANGE).filterNotNull().filter { isEnemyOf(ship, it) }
         val armorGrid = ship.armorGrid ?: return false
-        val armor = getAverageArmor(armorGrid)
-        val armorIntegrity = (armor / getMaxArmor(armorGrid)) * ship.hullLevel
+        val armor = getTotalArmor(armorGrid)
+        val armorIntegrity = (armor / getMaxTotalArmor(armorGrid)) * ship.hullLevel
         val health = armorIntegrity * armor + ship.hitpoints
 
         var danger = 0f

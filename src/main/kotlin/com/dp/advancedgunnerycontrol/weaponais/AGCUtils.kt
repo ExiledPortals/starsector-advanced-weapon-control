@@ -343,7 +343,8 @@ fun computeRemainingChargeUpTime(weapon: WeaponAPI): Float {
     return max(weapon.spec.chargeTime, weapon.spec.beamChargeupTime) * (1f - weapon.chargeLevel)
 }
 
-fun getAverageArmor(armor: ArmorGridAPI): Float {
+/** The armor left in all cells of the grid together (not the average per cell). */
+fun getTotalArmor(armor: ArmorGridAPI): Float {
     val horizontalCells = armor.leftOf + armor.rightOf
     val verticalCells = armor.above + armor.below
     var sum = 0f
@@ -401,7 +402,8 @@ fun computeWeaponEffectivenessVsArmor(weapon: WeaponAPI, armor: Float): Float {
     return effectiveDmg / (effectiveDmg + armor)
 }
 
-fun getMaxArmor(armor: ArmorGridAPI): Float {
+/** The armor all cells of the grid together hold when undamaged. */
+fun getMaxTotalArmor(armor: ArmorGridAPI): Float {
     val horizontalCells = armor.leftOf + armor.rightOf
     val verticalCells = armor.above + armor.below
     return horizontalCells * verticalCells * armor.maxArmorInCell
