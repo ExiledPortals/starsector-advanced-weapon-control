@@ -94,7 +94,7 @@ final class Checks2 {
         }
     }
 
-    // 375d524: BigShips and SmallShips accept destroyers from the vanilla AI
+    // BigShips keeps only vanilla's cruiser/capital picks, SmallShips only frigates (README: custom AI on destroyers)
     static final class BigSmallDestroyers extends Check {
         ShipAPI ship, frigate, destroyer, cruiser;
 
@@ -116,8 +116,8 @@ final class Checks2 {
             String detail = "BigShips keeps vanilla's pick of frigate " + big.isBaseAiValid(frigate) + ", destroyer " + big.isBaseAiValid(destroyer)
                     + ", cruiser " + big.isBaseAiValid(cruiser) + "; SmallShips: frigate " + small.isBaseAiValid(frigate) + ", destroyer "
                     + small.isBaseAiValid(destroyer) + ", cruiser " + small.isBaseAiValid(cruiser);
-            boolean ok = !big.isBaseAiValid(frigate) && big.isBaseAiValid(destroyer) && big.isBaseAiValid(cruiser)
-                    && small.isBaseAiValid(frigate) && small.isBaseAiValid(destroyer) && !small.isBaseAiValid(cruiser);
+            boolean ok = !big.isBaseAiValid(frigate) && !big.isBaseAiValid(destroyer) && big.isBaseAiValid(cruiser)
+                    && small.isBaseAiValid(frigate) && !small.isBaseAiValid(destroyer) && !small.isBaseAiValid(cruiser);
             return ok ? Result.pass(detail) : Result.fail(detail);
         }
     }

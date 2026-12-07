@@ -208,17 +208,15 @@ const val bignessDestroyer = 2f
 const val bignessCruiser = 5f
 const val bignessCapital = 20f
 const val bignessFighter = 0.1f
-/** Destroyers and bigger, the ships the BigShips tag is after. */
-fun isBigHull(ship: ShipAPI): Boolean = bigness(ship) > bignessFrigate + 0.1f
+fun isBig(ship: ShipAPI): Boolean {
+    if (!Settings.strictBigSmall()) return true
+    return bigness(ship) > bignessFrigate + 0.1f
+}
 
-/** Destroyers and smaller, fighters included, the ships the SmallShips tag is after. */
-fun isSmallHull(ship: ShipAPI): Boolean = bigness(ship) < bignessCruiser - 0.1f
-
-/** Whether BigShips may target the ship at all: any ship unless the strict setting is on. */
-fun isBig(ship: ShipAPI): Boolean = !Settings.strictBigSmall() || isBigHull(ship)
-
-/** Whether SmallShips may target the ship at all: any ship unless the strict setting is on. */
-fun isSmall(ship: ShipAPI): Boolean = !Settings.strictBigSmall() || isSmallHull(ship)
+fun isSmall(ship: ShipAPI): Boolean {
+    if (!Settings.strictBigSmall()) return true
+    return bigness(ship) < bignessCruiser - 0.1f
+}
 
 fun bigness(ship: ShipAPI): Float {
     return when (ship.hullSize) {

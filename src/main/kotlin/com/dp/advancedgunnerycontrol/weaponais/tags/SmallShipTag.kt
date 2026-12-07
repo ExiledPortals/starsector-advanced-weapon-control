@@ -2,7 +2,6 @@ package com.dp.advancedgunnerycontrol.weaponais.tags
 
 import com.dp.advancedgunnerycontrol.weaponais.FiringSolution
 import com.dp.advancedgunnerycontrol.weaponais.bigness
-import com.dp.advancedgunnerycontrol.weaponais.isSmallHull
 import com.dp.advancedgunnerycontrol.weaponais.isSmall
 import com.fs.starfarer.api.combat.CombatEntityAPI
 import com.fs.starfarer.api.combat.ShipAPI
@@ -14,9 +13,9 @@ class SmallShipTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
     }
 
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean {
-        // the vanilla AI's pick is kept only if it is the kind of ship this tag is after (the same size line as the
-        // strict setting), otherwise AGC picks a target itself and prefers the right size
-        return entity is ShipAPI && isSmallHull(entity)
+        // README: the custom AI takes over when the vanilla AI targets a destroyer or bigger
+        if (entity !is ShipAPI) return false
+        return entity.isFrigate || entity.isFighter
     }
 
     override fun computeTargetPriorityModifier(solution: FiringSolution): Float {
