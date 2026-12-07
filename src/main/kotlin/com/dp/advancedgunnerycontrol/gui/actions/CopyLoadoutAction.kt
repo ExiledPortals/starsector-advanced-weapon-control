@@ -15,8 +15,8 @@ class CopyLoadoutAction(attributes: GUIAttributes) : GUIAction(attributes) {
 //            Settings.tagStorage[AGCGUI.storageIndex].modesByShip[shipId] =
 //                (Settings.tagStorage[lastIndex()].modesByShip[shipId]?.toMutableMap() ?: mutableMapOf())
             for(i in 0 until (ship.variant?.weaponGroups?.size ?: 0)) {
-                val tags = loadPersistentTags(ship.id, ship, i, AGCGUI.storageIndex)
-                persistTags(ship.id, ship, i, lastIndex(), tags)
+                val tags = loadPersistentTags(ship.id, ship, i, lastIndex())
+                persistTags(ship.id, ship, i, AGCGUI.storageIndex, tags)
             }
         }
     }
