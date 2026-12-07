@@ -36,6 +36,9 @@ E:\Dev\ExiledSector\tools\harness\run-harness.ps1 -Scenario tools\harness-checks
 - `all-checks-new-game.json` starts a dev new game, so it needs no save. Use it on installs without the harness fixture.
 - `all-checks-save.json` loads the harness fixture save instead (it needs Exiled Sector's fixture and its mods).
 - `one-check.json` runs a single check, named by `"agcOnly"`.
+- `merge-paused.json` presses the merge key K with the game running and paused. With `"agcWatch"` in a scenario, the
+  mod logs `[AGC-WATCH]` lines whenever the player ship's selected weapon group or the pause changes; a merge shows
+  as the selection going to -1 and back.
 
 Results are in `<GameDir>\harness-runs\<timestamp>\starsector.log`; search for `[AGC-CHECK]`.
 

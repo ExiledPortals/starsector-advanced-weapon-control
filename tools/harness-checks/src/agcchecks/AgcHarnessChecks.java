@@ -1,8 +1,11 @@
 package agcchecks;
 
+import com.dp.advancedgunnerycontrol.typesandvalues.Values;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseEveryFrameCombatPlugin;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
+import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.WeaponGroupAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import org.apache.log4j.Logger;
 
@@ -17,6 +20,7 @@ public final class AgcHarnessChecks extends BaseEveryFrameCombatPlugin {
     static final Logger LOG = Global.getLogger(AgcHarnessChecks.class);
     static final String PREFIX = "[AGC-CHECK] ";
     private static Boolean enabled;
+    private static boolean watch;
     private static boolean finished;
     private static String onlyCheck;
 
@@ -35,6 +39,7 @@ public final class AgcHarnessChecks extends BaseEveryFrameCombatPlugin {
                 try {
                     String scenario = Global.getSettings().readTextFileFromCommon("exiledsector_harness_scenario");
                     enabled = scenario != null && scenario.contains("\"agcChecks\"");
+                    watch = scenario != null && scenario.contains("\"agcWatch\"");
                     java.util.regex.Matcher only = java.util.regex.Pattern.compile("\"agcOnly\"\s*:\s*\"([^\"]*)\"").matcher(scenario == null ? "" : scenario);
                     if (only.find()) onlyCheck = only.group(1);
                 } catch (Exception e) {
@@ -50,8 +55,24 @@ public final class AgcHarnessChecks extends BaseEveryFrameCombatPlugin {
         this.engine = engine;
     }
 
+    private String lastWatched;
+
+    /** With "agcWatch" in the scenario: logs the player ship's selected weapon group whenever it or the pause changes. */
+    private void watch() {
+        ShipAPI ship = engine.getPlayerShip();
+        if (ship == null) return;
+        List<WeaponGroupAPI> groups = ship.getWeaponGroupsCopy();
+        String state = "paused " + engine.isPaused() + ", selected group " + groups.indexOf(ship.getSelectedGroupAPI())
+                + " of " + groups.size() + ", merged " + ship.getCustomData().containsKey(Values.CUSTOM_SHIP_DATA_ARE_WEAPONS_MERGED_KEY);
+        if (state.equals(lastWatched)) return;
+        lastWatched = state;
+        LOG.info("[AGC-WATCH] " + state);
+    }
+
     @Override
     public void advance(float amount, List<InputEventAPI> events) {
+        if (engine != null) enabled();
+        if (watch && engine != null) watch();
         if (finished || engine == null || !engine.isSimulation() || !enabled() || engine.isPaused() || engine.getPlayerShip() == null) return;
         warmup += amount;
         if (warmup < 3f) return;
