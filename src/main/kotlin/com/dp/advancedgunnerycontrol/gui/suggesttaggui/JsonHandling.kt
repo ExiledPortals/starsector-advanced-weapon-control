@@ -5,17 +5,16 @@ import com.dp.advancedgunnerycontrol.typesandvalues.Values
 import com.dp.advancedgunnerycontrol.utils.clearJsonMapFile
 import com.dp.advancedgunnerycontrol.utils.readJsonMapFromFile
 import com.dp.advancedgunnerycontrol.utils.saveJsonMapAsFile
-import org.json.JSONArray
-import org.lazywizard.lazylib.JSONUtils
-import org.magiclib.kotlin.toStringList
 
 fun backupSuggestedTagsToJson(){
     saveJsonMapAsFile(Values.CUSTOM_SUGGESTED_TAG_JSON_FILE_NAME, Settings.getCurrentSuggestedTags())
 }
 
+/** Loads the backup over the current suggested tags: weapons in the file take its tags, all others keep theirs. */
 fun restoreSuggestedTagsFromJson(){
-    Settings.customSuggestedTags = emptyMap()
-    Settings.customSuggestedTags = readJsonMapFromFile(Values.CUSTOM_SUGGESTED_TAG_JSON_FILE_NAME)
+    val restored = readJsonMapFromFile(Values.CUSTOM_SUGGESTED_TAG_JSON_FILE_NAME)
+    if (restored.isEmpty()) return
+    Settings.customSuggestedTags = Settings.getCurrentSuggestedTags() + restored
 }
 
 fun clearSuggestedTagsToJson(){
