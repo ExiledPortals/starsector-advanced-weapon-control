@@ -95,12 +95,12 @@ fun persistTemporaryShipData(storageIndex: Int, ships: List<ShipAPI?>?) {
 }
 
 fun loadTags(ship: ShipAPI, index: Int, storageIndex: Int): List<String> {
-    if (Settings.enableCombatChangePersistence() || !doesShipHaveLocalTags(ship, storageIndex)) {
-        if(ship.fleetMember == null) return emptyList()
-        val shipId = generateUniversalFleetMemberId(ship)
-        return loadPersistentTags(shipId, ship.fleetMember, index, storageIndex)
+    if (!Settings.enableCombatChangePersistence()) {
+        loadTagsFromShip(ship, index, storageIndex)?.let { return it }
     }
-    return loadTagsFromShip(ship, index, storageIndex)
+    if(ship.fleetMember == null) return emptyList()
+    val shipId = generateUniversalFleetMemberId(ship)
+    return loadPersistentTags(shipId, ship.fleetMember, index, storageIndex)
 }
 
 /**
@@ -206,7 +206,8 @@ fun saveTagsInShip(ship: ShipAPI, groupIndex: Int, tags: List<String>, storageIn
     if (!ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY)) {
         ship.setCustomData(Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY, InShipTagStorage())
     }
-    (ship.customData[Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY] as? InShipTagStorage)?.tagsByIndex?.get(storageIndex)
+    (ship.customData[Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY] as? InShipTagStorage)?.tagsByIndex
+        ?.getOrPut(storageIndex) { mutableMapOf() }
         ?.set(groupIndex, tags.toSet().toList())
 }
 
@@ -257,17 +258,11 @@ fun getWeaponGroupIndex(weapon: WeaponAPI): Int {
     return weapon.ship.weaponGroupsCopy.indexOf(weapon.ship.getWeaponGroupFor(weapon))
 }
 
-fun loadTagsFromShip(ship: ShipAPI, groupIndex: Int, storageIndex: Int): List<String> {
+/** Returns the tags changed in this combat for the group, or null if the group has not been changed. */
+fun loadTagsFromShip(ship: ShipAPI, groupIndex: Int, storageIndex: Int): List<String>? {
     return (ship.customData[Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY] as? InShipTagStorage)?.tagsByIndex?.get(
         storageIndex
-    )?.get(groupIndex) ?: emptyList()
-}
-
-fun doesShipHaveLocalTags(ship: ShipAPI, storageIndex: Int): Boolean {
-    return ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY)
-            && (ship.customData[Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY] as? InShipTagStorage)?.tagsByIndex?.containsKey(
-        storageIndex
-    ) ?: false
+    )?.get(groupIndex)
 }
 
 fun doesShipHaveLocalShipModes(ship: ShipAPI, storageIndex: Int): Boolean {
