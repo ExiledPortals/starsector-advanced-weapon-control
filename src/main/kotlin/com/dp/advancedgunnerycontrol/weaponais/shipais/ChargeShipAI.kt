@@ -15,6 +15,9 @@ class ChargeShipAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
         get() { return field.ifEmpty {
             kotlin.run {
                 field = ship.allWeapons.filter {
+                    // decorative parts (lights, dishes, pusher plates) have no range and would never be "in range"
+                    it.type != WeaponAPI.WeaponType.DECORATIVE
+                }.filter {
                     !isPD(it) || it.hasAnyAgcTag("NoPD", "NoMissiles", "PrioShips")
                 }
                 field
