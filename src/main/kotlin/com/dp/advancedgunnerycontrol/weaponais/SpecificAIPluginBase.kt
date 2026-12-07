@@ -378,7 +378,8 @@ abstract class SpecificAIPluginBase(
     }
 
     companion object {
-        protected val aimingToleranceFactor = 1.0f * Settings.customAITriggerHappiness()
-        protected val aimingToleranceFlat = 10f * Settings.customAITriggerHappiness()
+        // Read on every use, so a changed trigger happiness setting applies without restarting the game.
+        protected val aimingToleranceFactor: Float get() = 1.0f * Settings.customAITriggerHappiness()
+        protected val aimingToleranceFlat: Float get() = 10f * Settings.customAITriggerHappiness()
     }
 }
