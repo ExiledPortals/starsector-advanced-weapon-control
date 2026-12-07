@@ -1,0 +1,14 @@
+{
+    "id": "agc_harness_checks",
+    "name": "AGC Harness Checks",
+    "author": "test",
+    "utility": "true",
+    "version": "0.1.0",
+    "description": "Test-only checks for Advanced Gunnery Control, run by the Exiled Sector harness. Does nothing outside a harness run.",
+    "gameVersion": "0.98a",
+    "jars": ["jars/agc-harness-checks.jar"],
+    "dependencies": [
+        {"id": "advanced_gunnery_control_dbeaa06e", "name": "AdvancedGunneryControl"},
+        {"id": "lw_lazylib", "name": "LazyLib"}
+    ]
+}
