@@ -1,11 +1,15 @@
 package agcchecks;
 
 import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.GunneryContext;
+import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.TagCategory;
 import com.dp.advancedgunnerycontrol.settings.HotkeySetting;
 import com.dp.advancedgunnerycontrol.settings.Settings;
+import com.dp.advancedgunnerycontrol.typesandvalues.NamedTag;
+import com.dp.advancedgunnerycontrol.typesandvalues.TagRequirement;
 import com.dp.advancedgunnerycontrol.typesandvalues.Values;
 import com.dp.advancedgunnerycontrol.typesandvalues.WeaponAITagsKt;
 import com.dp.advancedgunnerycontrol.utils.AGCConsoleCommandsKt;
+import com.dp.advancedgunnerycontrol.utils.ReflectionStuffKt;
 import com.dp.advancedgunnerycontrol.utils.WeaponTagUtilsKt;
 import com.dp.advancedgunnerycontrol.weaponais.AGCUtilsKt;
 import com.dp.advancedgunnerycontrol.weaponais.SpecificAIPluginBase;
@@ -36,7 +40,8 @@ final class Checks3 {
 
     static List<Check> all() {
         return List.of(new EnemySide(), new ZeroVector(), new SuggestedTagPatterns(), new UnusableTagsKept(), new SharedTagFiles(),
-                new HiddenConflictDropped(), new HotkeyCharacters(), new ConsoleDefaultFile());
+                new HiddenConflictDropped(), new HotkeyCharacters(), new ConsoleDefaultFile(),
+                new TagRegistry(), new ReflectionCache());
     }
 
     // 090c2f2: an enemy ship's custom AI shoots at the player's side, not at its own
@@ -291,6 +296,75 @@ final class Checks3 {
         @Override void cleanup() {
             Values.INSTANCE.setStorageIndex(savedIndex);
             super.cleanup();
+        }
+    }
+
+    // 0d364c9: every declared tag builds and has a tooltip; categories and requirements are as they were
+    static final class TagRegistry extends Check {
+        TagRegistry() { super("tag-registry", 5f); }
+
+        @Override Result tick(float t, float dt) {
+            ShipAPI player = engine.getPlayerShip();
+            if (player == null) return Result.skip("no player ship");
+            WeaponAPI weapon = firstWeapon(player);
+            List<String> problems = new ArrayList<>();
+            for (NamedTag tag : WeaponAITagsKt.getNamedTags()) {
+                if (WeaponAITagsKt.createTag(tag.getName(), weapon) == null) problems.add(tag.getName() + " doesn't build");
+                if (WeaponAITagsKt.getTagTooltip(tag.getName()).startsWith("No description")) problems.add(tag.getName() + " has no tooltip");
+            }
+            for (String name : List.of("Hold(Flx>50%)", "PD(Flx>10%)", "LowRoF(200%)")) {
+                if (WeaponAITagsKt.createTag(name, weapon) == null) problems.add(name + " doesn't build");
+            }
+            Map<String, TagCategory> categories = new HashMap<>();
+            categories.put("PD", TagCategory.TARGET);
+            categories.put("ShieldsOff", TagCategory.SHIELDS);
+            categories.put("Merge", TagCategory.FIRE);
+            categories.put("TargetPhase", TagCategory.PHASE);
+            categories.put("PrioDense", TagCategory.PRIORITY);
+            categories.put("PD(Flx>50%)", TagCategory.LIMITS);
+            categories.put("CustomAI", TagCategory.OTHER);
+            categories.put("BlockBeams", TagCategory.OTHER);
+            categories.forEach((name, expected) -> {
+                if (WeaponAITagsKt.categoryOf(name) != expected) problems.add(name + " is in " + WeaponAITagsKt.categoryOf(name));
+            });
+            Map<String, TagRequirement> requirements = new HashMap<>();
+            requirements.put("PD", TagRequirement.PD);
+            requirements.put("NoPD", TagRequirement.PD);
+            requirements.put("NoMissiles", TagRequirement.PD);
+            requirements.put("PD(Flx>50%)", TagRequirement.PD);
+            requirements.put("ConserveAmmo", TagRequirement.AMMO);
+            requirements.put("CnsrvPDAmmo", TagRequirement.AMMO);
+            requirements.put("Fighter", TagRequirement.NONE);
+            requirements.put("Hold(Flx>50%)", TagRequirement.NONE);
+            requirements.forEach((name, expected) -> {
+                if (WeaponAITagsKt.requirementOf(name) != expected) problems.add(name + " needs " + WeaponAITagsKt.requirementOf(name));
+            });
+            int count = WeaponAITagsKt.getNamedTags().size();
+            if (count != 34) problems.add(count + " named tags, expected 34");
+            String detail = count + " named tags; " + (problems.isEmpty() ? "all build, have tooltips, categories and requirements as expected" : problems);
+            return problems.isEmpty() ? Result.pass(detail) : Result.fail(detail);
+        }
+    }
+
+    // bcde773: cached reflection gives the same answers as direct calls, and repeated lookups reuse the cache
+    static final class ReflectionCache extends Check {
+        ReflectionCache() { super("reflection-cache", 5f); }
+
+        @Override Result tick(float t, float dt) {
+            ShipAPI player = engine.getPlayerShip();
+            if (player == null) return Result.skip("no player ship");
+            Object first = ReflectionStuffKt.invokeMethodByName("getHullSpec", player, new Object[0], false, null);
+            Object second = ReflectionStuffKt.invokeMethodByName("getHullSpec", player, new Object[0], false, null);
+            Object owner = ReflectionStuffKt.invokeMethodByName("getOwner", player, new Object[0], false, null);
+            boolean has = ReflectionStuffKt.hasMethodNamed(player, "getHullSpec", null);
+            boolean hasNot = ReflectionStuffKt.hasMethodNamed(player, "agcNoSuchMethod", null);
+            List<String> names1 = ReflectionStuffKt.getMethodNames(player, null);
+            List<String> names2 = ReflectionStuffKt.getMethodNames(player, null);
+            String detail = "getHullSpec twice: " + (first == player.getHullSpec()) + "/" + (second == player.getHullSpec())
+                    + ", getOwner " + owner + " (direct " + player.getOwner() + "), hasMethodNamed getHullSpec " + has
+                    + ", made-up name " + hasNot + ", " + names1.size() + " declared method names, reused " + (names1 == names2);
+            return first == player.getHullSpec() && second == player.getHullSpec() && Integer.valueOf(player.getOwner()).equals(owner)
+                    && has && !hasNot && names1 == names2 && !names1.isEmpty() ? Result.pass(detail) : Result.fail(detail);
         }
     }
 }
