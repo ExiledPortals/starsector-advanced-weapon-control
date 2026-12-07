@@ -3,6 +3,7 @@ package com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.utils.getChildren
 import com.dp.advancedgunnerycontrol.utils.invokeMethodByName
+import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.ui.UIPanelAPI
 import com.fs.starfarer.coreui.refit.wgd2.WeaponGroupDialogV2
@@ -44,9 +45,15 @@ class WeaponGroupDialogHandler {
             "getDialogParentForSubDialog", core, narrativeContext = "WeaponGroupDialogHandler, finding the dialog parent"
         ) as? UIPanelAPI
         if (dialogParent == null) {
+            // Only frames in a row count: one bad frame now and then shouldn't switch the panel off for the session.
             lookupFailures++
+            if (lookupFailures == MAX_LOOKUP_FAILURES) {
+                Global.getLogger(WeaponGroupDialogHandler::class.java)
+                    .warn("The refit screen's dialog parent was not found $MAX_LOOKUP_FAILURES times in a row; the Gunnery panel is switched off")
+            }
             return null
         }
+        lookupFailures = 0
         return dialogParent.getChildren().filterIsInstance<WeaponGroupDialogV2>().firstOrNull()
     }
 
