@@ -42,9 +42,9 @@ open class SettingsDefinition {
     }
 
     protected open fun applySettings() {
-        settinglist.forEach { setting ->
-            settings?.let { setting.load(it) }
-        }
+        // Without a readable settings.editme, LunaLib values still apply; the rest keep their current values.
+        val json = settings ?: JSONObject()
+        settinglist.forEach { setting -> setting.load(json) }
     }
 
     open fun printSettings() {
