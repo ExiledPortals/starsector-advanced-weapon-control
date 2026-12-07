@@ -46,11 +46,12 @@ open class StorageBase<KeyType, ValueType>(val persistentDataKey: String) {
         if (map.isEmpty()) {
             purge(); return
         }
-        val subMap = (map.values.firstOrNull() as? MutableMap<*, *>)
-        if (subMap == null) {
+        if (map.values.any { it !is MutableMap<*, *> }) {
             purge(); return
         }
-        if (subMap.values.firstOrNull() !is T) {
+        // A ship whose entries were all reset leaves an empty map, which says nothing about the stored format
+        val sample = map.values.firstNotNullOfOrNull { (it as MutableMap<*, *>).values.firstOrNull() }
+        if (sample != null && sample !is T) {
             purge(); return
         }
         if (!Settings.enablePersistentModes()) {
