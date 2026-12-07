@@ -85,12 +85,15 @@ fun reloadShips(storageIndex: Int, ships: List<ShipAPI?>?) {
 fun persistTemporaryShipData(storageIndex: Int, ships: List<ShipAPI?>?) {
     ships?.filter { it?.owner == 0 && !it.isFighter }?.filterNotNull().let {
         it?.forEach { ship ->
+            // The same id that loadTags and loadShipModes read, which differs from ship.id for station modules.
+            val shipId = generateUniversalFleetMemberId(ship)
+            val member = ship.fleetMember ?: return@forEach
             for (i in 0 until ship.weaponGroupsCopy.size) {
                 val tags = loadTags(ship, i, storageIndex)
-                persistTags(ship.id, ship.fleetMember, i, storageIndex, tags)
+                persistTags(shipId, member, i, storageIndex, tags)
             }
             val modes = loadShipModes(ship, storageIndex)
-            persistShipModes(ship.id, storageIndex, modes)
+            persistShipModes(shipId, storageIndex, modes)
         }
     }
 }
