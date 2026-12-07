@@ -5,6 +5,7 @@ import com.dp.advancedgunnerycontrol.weaponais.sizeAsFloat
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.ShipCommand
 import com.fs.starfarer.api.util.Misc
+import org.lazywizard.lazylib.MathUtils
 import org.lazywizard.lazylib.combat.CombatUtils
 import org.lazywizard.lazylib.ext.minus
 import org.lazywizard.lazylib.ext.plus
@@ -92,13 +93,12 @@ class PointNavigator(private val ship: ShipAPI){
         val toReturn = mutableListOf<ShipCommandWrapper>()
         if(distance < DEFAULT_APPROACH_DISTANCE) return emptyList()
         val facingToTarget = Misc.normalizeAngle(Misc.getAngleInDegrees(ship.location, point) + angleOffset)
-        val facing = ship.facing
-        val deltaFacingAbs = abs(facing - facingToTarget)
+        // signed shortest turn, positive is counterclockwise (TURN_LEFT)
+        val rotation = MathUtils.getShortestRotation(ship.facing, facingToTarget)
+        val deltaFacingAbs = abs(rotation)
+        val shouldTurnInPositiveDirection = rotation > 0f
 
-        val otherWayShorter = deltaFacingAbs > 180f + 10f
-        val shouldTurnInPositiveDirection = facingToTarget > facing && !otherWayShorter
-
-        if(Misc.normalizeAngle(deltaFacingAbs) > FACING_TOLERANCE){
+        if(deltaFacingAbs > FACING_TOLERANCE){
             val command = if(shouldTurnInPositiveDirection) ShipCommand.TURN_LEFT else ShipCommand.TURN_RIGHT
             toReturn.add(ShipCommandWrapper(command))
         }
@@ -107,7 +107,7 @@ class PointNavigator(private val ship: ShipAPI){
             toReturn.add(ShipCommandWrapper(it))
         }
 
-        if(Misc.normalizeAngle(deltaFacingAbs) < DELTA_FACING_THRESHOLD){
+        if(deltaFacingAbs < DELTA_FACING_THRESHOLD){
             val command = if(distance < distToComeToStop) ShipCommand.DECELERATE else accelCommand
             toReturn.add(ShipCommandWrapper(command))
         }
