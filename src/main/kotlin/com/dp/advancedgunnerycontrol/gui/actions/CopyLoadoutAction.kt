@@ -1,6 +1,5 @@
 package com.dp.advancedgunnerycontrol.gui.actions
 
-import com.dp.advancedgunnerycontrol.gui.AGCGUI
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.utils.ShipModeStorage
@@ -10,13 +9,12 @@ import com.dp.advancedgunnerycontrol.utils.persistTags
 class CopyLoadoutAction(attributes: GUIAttributes) : GUIAction(attributes) {
     override fun execute() {
         affectedShips().forEach { ship ->
-            ShipModeStorage[AGCGUI.storageIndex].modesByShip[ship.id] =
-                (ShipModeStorage[lastIndex()].modesByShip[ship.id]?.toMutableMap() ?: mutableMapOf())
-//            Settings.tagStorage[AGCGUI.storageIndex].modesByShip[shipId] =
-//                (Settings.tagStorage[lastIndex()].modesByShip[shipId]?.toMutableMap() ?: mutableMapOf())
-            for(i in 0 until (ship.variant?.weaponGroups?.size ?: 0)) {
-                val tags = loadPersistentTags(ship.id, ship, i, lastIndex())
-                persistTags(ship.id, ship, i, AGCGUI.storageIndex, tags)
+            val id = idOf(ship)
+            ShipModeStorage[currentLoadout].modesByShip[id] =
+                (ShipModeStorage[lastIndex()].modesByShip[id]?.toMutableMap() ?: mutableMapOf())
+            for(i in 0 until groupCountOf(ship)) {
+                val tags = loadPersistentTags(id, ship, i, lastIndex(), variantOf(ship))
+                persistTags(id, ship, i, currentLoadout, tags, variantOf(ship))
             }
         }
     }

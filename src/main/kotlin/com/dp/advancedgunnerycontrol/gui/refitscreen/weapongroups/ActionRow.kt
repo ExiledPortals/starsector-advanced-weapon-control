@@ -1,6 +1,5 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups
 
-import com.dp.advancedgunnerycontrol.gui.AGCGUI
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
 import com.dp.advancedgunnerycontrol.gui.actions.CopyLoadoutAction
 import com.dp.advancedgunnerycontrol.gui.actions.CopyToSameVariantAction
@@ -28,16 +27,11 @@ fun GunneryCanvas.addActionRow(context: GunneryContext, x: Float, y: Float, widt
 private fun guiActionChip(context: GunneryContext, text: () -> String, createAction: (GUIAttributes) -> GUIAction): ChipSpec {
     val attributes = GUIAttributes()
     attributes.ship = context.member
+    attributes.shipId = context.shipId
+    attributes.shipVariant = context.variant
+    attributes.loadoutIndex = { context.loadoutIndex }
     val action = createAction(attributes)
-    return ChipSpec({ ChipState(text(), false) }, { actionTooltip(context, action) }) {
-        AGCGUI.storageIndex = context.loadoutIndex
-        action.execute()
-    }
-}
-
-private fun actionTooltip(context: GunneryContext, action: GUIAction): String {
-    AGCGUI.storageIndex = context.loadoutIndex
-    return action.getTooltip()
+    return ChipSpec({ ChipState(text(), false) }, { action.getTooltip() }) { action.execute() }
 }
 
 private fun copyLoadoutText(context: GunneryContext): String {

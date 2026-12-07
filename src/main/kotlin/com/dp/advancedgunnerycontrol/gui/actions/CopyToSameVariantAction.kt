@@ -32,8 +32,9 @@ class CopyToSameVariantAction(attributes: GUIAttributes) : GUIAction(attributes)
     private fun applyModesToSameVariantShips(ship: FleetMemberAPI, storageIndex: Int) {
         Global.getSector().playerFleet.membersWithFightersCopy.filter { !it.isFighterWing && it != ship }
             .filterNotNull().forEach {
+                val shipVariant = variantOf(ship) ?: return@forEach
                 val shouldCopy =
-                    (it.variant.hullVariantId + it.variant.displayName == ship.variant.hullVariantId + ship.variant.displayName)
+                    (it.variant.hullVariantId + it.variant.displayName == shipVariant.hullVariantId + shipVariant.displayName)
                             || (isWholeFleetKeyHeld() && (it.hullId == ship.hullId))
                 if (shouldCopy) {
                     copyModesToShip(ship, it, storageIndex)
@@ -42,14 +43,14 @@ class CopyToSameVariantAction(attributes: GUIAttributes) : GUIAction(attributes)
     }
 
     private fun copyModesToShip(from: FleetMemberAPI, to: FleetMemberAPI, storageIndex: Int) {
-        val modes = ShipModeStorage[storageIndex].modesByShip[from.id]
+        val modes = ShipModeStorage[storageIndex].modesByShip[idOf(from)]
         if (modes != null) {
             ShipModeStorage[storageIndex].modesByShip[to.id] = modes.toMutableMap()
         } else {
             ShipModeStorage[storageIndex].modesByShip.remove(to.id)
         }
-        for(i in 0 until (from.variant?.weaponGroups?.size ?: 0)){
-            val originalTags = loadPersistentTags(from.id, from, i, storageIndex).toMutableList().toList()
+        for(i in 0 until groupCountOf(from)){
+            val originalTags = loadPersistentTags(idOf(from), from, i, storageIndex, variantOf(from))
             persistTags(to.id, to, i, storageIndex, originalTags)
         }
     }
