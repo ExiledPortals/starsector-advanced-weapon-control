@@ -138,7 +138,7 @@ object Settings : SettingsDefinition() {
         super.readSettings()
         weaponBlacklist = MagicSettings.getList(Values.THIS_MOD_NAME, Values.WEAPON_BLACKLIST_KEY)
         defaultSuggestedTags = MagicSettings.getStringMap(Values.THIS_MOD_NAME, Values.SUGGESTED_TAGS_KEY)
-            .mapValues { it.value.split(",") }
+            .mapValues { entry -> entry.value.split(",").map { it.trim() }.filter { it.isNotEmpty() } }
     }
 
     override fun applySettings() {

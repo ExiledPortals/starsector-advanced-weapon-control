@@ -14,6 +14,7 @@ import com.fs.starfarer.api.combat.ShipVariantAPI
 import com.fs.starfarer.api.combat.WeaponAPI
 import com.fs.starfarer.api.fleet.FleetMemberAPI
 import org.lwjgl.input.Keyboard
+import java.util.regex.PatternSyntaxException
 
 // NOTE: Tag names should NOT exceed 13 characters to be able to cleanly fit on buttons!
 
@@ -412,11 +413,20 @@ fun applySuggestedModes(
     }
 }
 
-fun getSuggestedModesForWeaponId(weaponID: String) : List<String>{
-    val tagKey: String = if (Settings.getCurrentSuggestedTags().containsKey(weaponID)) {
-        weaponID
-    } else {
-        Settings.getCurrentSuggestedTags().keys.map { Regex(it) }.find { it.matches(weaponID) }.toString()
+// Compiled suggested-tag keys. Null for keys that aren't valid patterns, such as weapon ids with brackets in them.
+private val suggestionKeyPatterns = HashMap<String, Regex?>()
+
+private fun suggestionKeyPattern(key: String): Regex? = suggestionKeyPatterns.getOrPut(key) {
+    try {
+        Regex(key)
+    } catch (e: PatternSyntaxException) {
+        null
     }
-    return Settings.getCurrentSuggestedTags()[tagKey] ?: emptyList()
+}
+
+/** Suggested tags for a weapon: those listed under its exact id, else under the first key that matches it as a pattern. */
+fun getSuggestedModesForWeaponId(weaponID: String) : List<String>{
+    val suggestions = Settings.getCurrentSuggestedTags()
+    suggestions[weaponID]?.let { return it }
+    return suggestions.entries.firstOrNull { suggestionKeyPattern(it.key)?.matches(weaponID) == true }?.value ?: emptyList()
 }
