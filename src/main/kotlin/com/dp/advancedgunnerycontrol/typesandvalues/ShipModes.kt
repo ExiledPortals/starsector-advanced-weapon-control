@@ -11,80 +11,71 @@ import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.combat.ai.BasicShipAI
 import java.lang.ref.WeakReference
 
-enum class ShipModes {
-    DEFAULT, FORCE_AUTOFIRE, SHIELDS_OFF, VENT, VENT_AGGRESSIVE,
-    RETREAT, NO_SYSTEM, SHIELDS_UP, SPAM_SYSTEM, CHARGE, SHIELDS_UP_PLUS,
-    STAY_AWAY, FAR_AWAY, NEVER_VENT
+private fun percent(fraction: Float) = "${(fraction * 100f).toInt()}%"
+
+/**
+ * Every ship mode, declared once: the name players see and the settings store, its tooltip (built on each use, so
+ * the thresholds shown follow the current settings) and the ship AI that carries it out.
+ */
+enum class ShipModes(
+    val modeName: String,
+    private val describe: () -> String,
+    private val commander: (ShipAPI) -> ShipCommandGenerator = ::ShipCommandGenerator
+) {
+    DEFAULT("DEFAULT", { "Overwrites all other ship modes and forces default ship AI. Use to quickly turn off all ship mode tags." }),
+    FORCE_AUTOFIRE("ForceAF", {
+        "Forces autofire for all weapon groups. Use this to make ships obey all modes literally (99% of the time)." +
+                "\nUse with caution and make sure to combine with HoldFire-suffixes to prevent the ship from fluxing out."
+    }, ::AutofireShipAI),
+    SHIELDS_OFF("LowShields", {
+        "Force turn off the shield when ship flux exceeds ${percent(Settings.shieldsOffThreshold())}. " +
+                "Make sure you have enough armor/PD to pull this off."
+    }, { ShieldsOffShipAI(it, Settings.shieldsOffThreshold()) }),
+    VENT("Vent(Flx>75%)", {
+        "Vent when ship flux exceeds ${percent(Settings.ventFluxThreshold())}. The ship will try to evaluate " +
+                "the situation and only vent if it believes" +
+                " that it will survive doing so.\nThe ship will feel safer if it has high armor/hull and enemies lack high DPS HE weapons" +
+                " and finisher missiles and/or if there are many allies nearby. Works best on big, heavily armored, ships."
+    }, { VentShipAI(it, Settings.ventFluxThreshold(), Settings.ventSafetyFactor(), false) }),
+    VENT_AGGRESSIVE("VntA(Flx>25%)", {
+        "Similar to ${VENT.modeName}, but at ${percent(Settings.aggressiveVentFluxThreshold())} flux and with much less concern for" +
+                " the ship's survival. It will also prevent the AI from backing off while venting. Use with caution!"
+    }, { VentShipAI(it, Settings.aggressiveVentFluxThreshold(), Settings.aggressiveVentSafetyFactor(), true) }),
+    RETREAT("Run(HP<50%)", {
+        "Order a retreat command to the ship if hull < ${percent(Settings.retreatHullThreshold())}. This WILL use a CP."
+    }, { RetreatShipAI(it, Settings.retreatHullThreshold()) }),
+    NO_SYSTEM("NoSystem", { "Ship will not use its ship system." }, ::NoSystemAI),
+    SHIELDS_UP("ShieldsUp", {
+        "Ship will not turn its shields off while flux < 90% and enemies are within weapon range."
+    }, { ShieldsUpAI(it, 0.9f) }),
+    SPAM_SYSTEM("SpamSystem", { "Ship will always use the ship system when available." }, ::SpamSystemAI),
+    CHARGE("Charge", {
+        "If the ship has a target it will accelerate towards it until all weapons are in range." +
+                "\nCaution! Might cause suicidal behavior!"
+    }, ::ChargeShipAI),
+    SHIELDS_UP_PLUS("ShieldsUp+", { "Like shields up, but until 100% flux." }, { ShieldsUpAI(it, 1.1f) }),
+    STAY_AWAY("StayAway", {
+        "Will move away backwards from enemies that get too close.\n" +
+                "Will try to keep the longest range weapon/fighter in range, but keep a distance of at least 1500."
+    }, ::StayAwayAI),
+    FAR_AWAY("FarAway", {
+        "EXPERIMENTAL! Will try to stay far away from all enemies." +
+                "\nWhen relevant enemy ships are nearby, the ship will analyze the enemy ship density and select a point " +
+                "where there are fewest enemies both at the point and on the route to the point and try to move there."
+    }, ::StayFarAI),
+    NEVER_VENT("NeverVent", { "Prevents the ship from actively venting flux" }, ::NeverVentAI);
+
+    val description: String get() = describe()
+    fun createCommander(ship: ShipAPI): ShipCommandGenerator = commander(ship)
 }
 
 const val defaultShipMode = "DEFAULT"
 
-val shipModeFromString = mapOf(
-    "DEFAULT" to ShipModes.DEFAULT,
-    "ForceAF" to ShipModes.FORCE_AUTOFIRE,
-    "LowShields" to ShipModes.SHIELDS_OFF,
-    "Vent(Flx>75%)" to ShipModes.VENT,
-    "VntA(Flx>25%)" to ShipModes.VENT_AGGRESSIVE,
-    "Run(HP<50%)" to ShipModes.RETREAT,
-    "NoSystem" to ShipModes.NO_SYSTEM,
-    "ShieldsUp" to ShipModes.SHIELDS_UP,
-    "SpamSystem" to ShipModes.SPAM_SYSTEM,
-    "Charge" to ShipModes.CHARGE,
-    "ShieldsUp+" to ShipModes.SHIELDS_UP_PLUS,
-    "StayAway" to ShipModes.STAY_AWAY,
-    "FarAway" to ShipModes.FAR_AWAY,
-    "NeverVent" to ShipModes.NEVER_VENT
-)
+val shipModeFromString: Map<String, ShipModes> = ShipModes.values().associateBy { it.modeName }
 
-val shipModeToString = shipModeFromString.map { it.value to it.key }.toMap()
+val shipModeToString: Map<ShipModes, String> = ShipModes.values().associateWith { it.modeName }
 
-// Built on each use, so the thresholds shown follow the current settings.
-val detailedShipModeDescriptions: Map<ShipModes, String> get() = mapOf(
-    ShipModes.DEFAULT to "Overwrites all other ship modes and forces default ship AI. Use to quickly turn off all ship mode tags.",
-    ShipModes.FORCE_AUTOFIRE to "Forces autofire for all weapon groups. Use this to make ships obey all modes literally (99% of the time)." +
-            "\nUse with caution and make sure to combine with HoldFire-suffixes to prevent the ship from fluxing out.",
-    ShipModes.SHIELDS_OFF to "Force turn off the shield when ship flux exceeds ${(Settings.shieldsOffThreshold() * 100f).toInt()}%. " +
-            "Make sure you have enough armor/PD to pull this off.",
-    ShipModes.VENT to "Vent when ship flux exceeds ${(Settings.ventFluxThreshold() * 100f).toInt()}%. The ship will try to evaluate " +
-            "the situation and only vent if it believes" +
-            " that it will survive doing so.\nThe ship will feel safer if it has high armor/hull and enemies lack high DPS HE weapons" +
-            " and finisher missiles and/or if there are many allies nearby. Works best on big, heavily armored, ships.",
-    ShipModes.VENT_AGGRESSIVE to "Similar to ${shipModeToString[ShipModes.VENT]}, but at " +
-            "${(Settings.aggressiveVentFluxThreshold() * 100f).toInt()}% flux and with much less concern for" +
-            " the ship's survival. It will also prevent the AI from backing off while venting. Use with caution!",
-    ShipModes.RETREAT to "Order a retreat command to the ship if hull < ${(Settings.retreatHullThreshold() * 100f).toInt()}%. This WILL use a CP.",
-    ShipModes.NO_SYSTEM to "Ship will not use its ship system.",
-    ShipModes.SHIELDS_UP to "Ship will not turn its shields off while flux < 90% and enemies are within weapon range.",
-    ShipModes.SHIELDS_UP_PLUS to "Like shields up, but until 100% flux.",
-    ShipModes.STAY_AWAY to "Will move away backwards from enemies that get too close.\n" +
-            "Will try to keep the longest range weapon/fighter in range, but keep a distance of at least 1500.",
-    ShipModes.FAR_AWAY to "EXPERIMENTAL! Will try to stay far away from all enemies." +
-            "\nWhen relevant enemy ships are nearby, the ship will analyze the enemy ship density and select a point " +
-            "where there are fewest enemies both at the point and on the route to the point and try to move there.",
-    ShipModes.SPAM_SYSTEM to "Ship will always use the ship system when available.",
-    ShipModes.CHARGE to "If the ship has a target it will accelerate towards it until all weapons are in range." +
-            "\nCaution! Might cause suicidal behavior!",
-    ShipModes.NEVER_VENT to "Prevents the ship from actively venting flux"
-).withDefault { it.toString() }
-
-private fun generateCommander(mode: ShipModes, ship: ShipAPI): ShipCommandGenerator {
-    return when (mode) {
-        ShipModes.FORCE_AUTOFIRE -> AutofireShipAI(ship)
-        ShipModes.SHIELDS_OFF -> ShieldsOffShipAI(ship, Settings.shieldsOffThreshold())
-        ShipModes.VENT -> VentShipAI(ship, Settings.ventFluxThreshold(), Settings.ventSafetyFactor(), false)
-        ShipModes.VENT_AGGRESSIVE -> VentShipAI(ship, Settings.aggressiveVentFluxThreshold(), Settings.aggressiveVentSafetyFactor(), true)
-        ShipModes.RETREAT -> RetreatShipAI(ship, Settings.retreatHullThreshold())
-        ShipModes.NO_SYSTEM -> NoSystemAI(ship)
-        ShipModes.SHIELDS_UP -> ShieldsUpAI(ship, 0.9f)
-        ShipModes.SHIELDS_UP_PLUS -> ShieldsUpAI(ship, 1.1f)
-        ShipModes.STAY_AWAY -> StayAwayAI(ship)
-        ShipModes.FAR_AWAY -> StayFarAI(ship)
-        ShipModes.SPAM_SYSTEM -> SpamSystemAI(ship)
-        ShipModes.CHARGE -> ChargeShipAI(ship)
-        ShipModes.NEVER_VENT -> NeverVentAI(ship)
-        else -> ShipCommandGenerator(ship)
-    }
-}
+val detailedShipModeDescriptions: Map<ShipModes, String> get() = ShipModes.values().associateWith { it.description }
 
 fun shouldNotOverrideShipAI(ship: ShipAPI): Boolean{
     if (ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_DO_NOT_OVERWRITE_AI_KEY)) return true
@@ -106,7 +97,7 @@ fun assignShipModes(modes: List<String>, ship: ShipAPI, forceAssign: Boolean = f
     val shipModes = modes.mapNotNull { shipModeFromString[it] }
     if (!forceAssign && (shipModes.contains(ShipModes.DEFAULT) || shipModes.isEmpty())) return
 
-    val commanders = shipModes.map { generateCommander(it, ship) }
+    val commanders = shipModes.map { it.createCommander(ship) }
     val customAI = CustomShipAI(baseAI, ship, commanders)
     ship.setCustomData(Values.CUSTOM_SHIP_DATA_SHIP_AI_KEY, WeakReference(customAI))
     ship.shipAI = customAI
