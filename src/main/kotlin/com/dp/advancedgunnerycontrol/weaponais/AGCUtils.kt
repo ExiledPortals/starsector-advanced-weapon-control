@@ -3,6 +3,7 @@
 package com.dp.advancedgunnerycontrol.weaponais
 
 import com.dp.advancedgunnerycontrol.settings.Settings
+import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.combat.*
 import com.fs.starfarer.api.impl.campaign.ids.HullMods
 import org.lazywizard.lazylib.CollisionUtils
@@ -328,15 +329,18 @@ fun getTotalArmor(armor: ArmorGridAPI): Float {
     return sum * armor.maxArmorInCell
 }
 
+private val beamHitStrengthMult: Float by lazy { Global.getSettings().getFloat("dpsToHitStrengthMult") }
+private val minArmorDamageFraction: Float by lazy { 1f - Global.getSettings().getFloat("maxArmorDamageReduction") }
+
 fun computeWeaponEffectivenessVsArmor(weapon: WeaponAPI, armor: Float): Float {
-    var effectiveDmg = if (weapon.isBeam) weapon.damage.damage * 2.0f else weapon.damage.damage
+    var effectiveDmg = if (weapon.isBeam) weapon.damage.damage * beamHitStrengthMult else weapon.damage.damage
     effectiveDmg *= when (weapon.damageType) {
         DamageType.FRAGMENTATION -> 0.25f
         DamageType.KINETIC -> 0.5f
         DamageType.HIGH_EXPLOSIVE -> 2.0f
         else -> 1.0f
     }
-    return effectiveDmg / (effectiveDmg + armor)
+    return max(effectiveDmg / (effectiveDmg + armor), minArmorDamageFraction)
 }
 
 fun getMaxTotalArmor(armor: ArmorGridAPI): Float {
