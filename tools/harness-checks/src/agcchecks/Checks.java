@@ -8,11 +8,11 @@ import com.dp.advancedgunnerycontrol.weaponais.FiringSolution;
 import com.dp.advancedgunnerycontrol.weaponais.SpecificAIPluginBase;
 import com.dp.advancedgunnerycontrol.weaponais.TagBasedAI;
 import com.dp.advancedgunnerycontrol.weaponais.shipais.ChargeShipAI;
-import com.dp.advancedgunnerycontrol.weaponais.shipais.CustomShipAI;
 import com.dp.advancedgunnerycontrol.weaponais.shipais.NeverVentAI;
-import com.dp.advancedgunnerycontrol.weaponais.shipais.ShipAIContainerKt;
 import com.dp.advancedgunnerycontrol.weaponais.shipais.ShipCommandGenerator;
 import com.dp.advancedgunnerycontrol.weaponais.shipais.ShipCommandWrapper;
+import com.dp.advancedgunnerycontrol.weaponais.shipais.ShipModeListener;
+import com.dp.advancedgunnerycontrol.weaponais.shipais.StayAwayAI;
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.NavigationUtilsKt;
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.PointNavigator;
 import com.dp.advancedgunnerycontrol.weaponais.tags.AvoidPhaseTag;
@@ -126,29 +126,28 @@ final class Checks {
             }
             if (t < SETTLE) return null;
             if (stage == 0) {
-                String container = className(ship.getShipAI());
+                ShipAIPlugin shipAI = ship.getShipAI();
+                String container = className(shipAI);
                 ShipModesKt.assignShipModes(List.of("Charge"), ship, false);
-                ShipAIPlugin first = inner(ship);
-                boolean installed = first instanceof CustomShipAI;
+                boolean installed = ship.getListeners(ShipModeListener.class).size() == 1;
                 ShipModesKt.assignShipModes(List.of("StayAway"), ship, false);
-                ShipAIPlugin second = inner(ship);
-                boolean replaced = second instanceof CustomShipAI custom && second != first
-                        && !(ShipAIContainerKt.innerShipAI(custom.getBaseAI()) instanceof CustomShipAI);
-                String baseUnderSecond = second instanceof CustomShipAI custom ? className(ShipAIContainerKt.innerShipAI(custom.getBaseAI())) : "-";
+                List<ShipModeListener> second = ship.getListeners(ShipModeListener.class);
+                boolean replaced = second.size() == 1 && second.get(0).getCommanders().size() == 1
+                        && second.get(0).getCommanders().get(0) instanceof StayAwayAI;
                 ShipModesKt.assignShipModes(List.of("DEFAULT"), ship, false);
-                ShipAIPlugin afterDefault = inner(ship);
-                boolean turnedOff = !(afterDefault instanceof CustomShipAI);
+                boolean turnedOff = !ShipModesKt.hasShipModes(ship);
                 ShipModesKt.assignShipModes(List.of("Charge", "StayAway", "NoSystem"), ship, false);
-                boolean reinstalled = inner(ship) instanceof CustomShipAI;
+                List<ShipModeListener> three = ship.getListeners(ShipModeListener.class);
+                boolean reinstalled = three.size() == 1 && three.get(0).getCommanders().size() == 3;
+                boolean aiKept = ship.getShipAI() == shipAI;
                 detail = "container " + container + "; Charge installed " + installed + "; StayAway replaced it " + replaced
-                        + " (AI under it " + baseUnderSecond + "); DEFAULT removed it " + turnedOff + " (now " + className(afterDefault)
-                        + "); three modes installed " + reinstalled;
-                if (!(installed && replaced && turnedOff && reinstalled)) return Result.fail(detail);
+                        + "; DEFAULT removed it " + turnedOff + "; three modes installed " + reinstalled + "; ship AI untouched " + aiKept;
+                if (!(installed && replaced && turnedOff && reinstalled && aiKept)) return Result.fail(detail);
                 stage = 1;
                 return null;
             }
             if (t < SETTLE + 4f) return null;
-            boolean still = inner(ship) instanceof CustomShipAI;
+            boolean still = ShipModesKt.hasShipModes(ship);
             String end = "; after 4 s of combat with three modes still installed " + still;
             return still ? Result.pass(detail + end) : Result.fail(detail + end);
         }
@@ -169,8 +168,9 @@ final class Checks {
             String container = className(ship.getShipAI());
             ShipModesKt.assignShipModes(List.of("Charge"), ship, false);
             String running = className(inner(ship));
-            String detail = "container " + container + ", running after assigning Charge: " + running;
-            return Values.COOP_MOD_SHIP_AI_NAME.equals(running) ? Result.pass(detail) : Result.fail(detail);
+            boolean modesAdded = ShipModesKt.hasShipModes(ship);
+            String detail = "container " + container + ", running after assigning Charge: " + running + ", modes added " + modesAdded;
+            return Values.COOP_MOD_SHIP_AI_NAME.equals(running) && !modesAdded ? Result.pass(detail) : Result.fail(detail);
         }
     }
 
@@ -196,8 +196,10 @@ final class Checks {
                 List<ShipCommandGenerator> backwardFirst = List.of(
                         new FixedGenerator(backward, ShipCommand.ACCELERATE_BACKWARDS, ShipCommand.ACCELERATE, ShipCommand.DECELERATE),
                         new FixedGenerator(backward, ShipCommand.ACCELERATE, ShipCommand.ACCELERATE_BACKWARDS, ShipCommand.DECELERATE));
-                forward.setShipAI(new CustomShipAI(new IdleAI(), forward, forwardFirst));
-                backward.setShipAI(new CustomShipAI(new IdleAI(), backward, backwardFirst));
+                forward.setShipAI(new IdleAI());
+                forward.addListener(new ShipModeListener(forward, forwardFirst));
+                backward.setShipAI(new IdleAI());
+                backward.addListener(new ShipModeListener(backward, backwardFirst));
                 start = t;
                 stage = 1;
                 return null;
@@ -225,7 +227,8 @@ final class Checks {
             if (t < SETTLE) return null;
             if (stage == 0) {
                 ship.getFluxTracker().setCurrFlux(ship.getMaxFlux() * 0.5f);
-                ship.setShipAI(new CustomShipAI(new IdleAI(), ship,
+                ship.setShipAI(new IdleAI());
+                ship.addListener(new ShipModeListener(ship,
                         List.of(new FixedGenerator(ship, ShipCommand.VENT_FLUX), new NeverVentAI(ship))));
                 start = t;
                 stage = 1;
@@ -261,7 +264,8 @@ final class Checks {
                     stop(ships[i]);
                     ships[i].setFacing(startFacing[i]);
                     targets[i] = offset(ships[i].getLocation(), targetAngle[i], 5000f);
-                    ships[i].setShipAI(new CustomShipAI(new IdleAI(), ships[i], List.of(new NavigatorGenerator(ships[i], targets[i]))));
+                    ships[i].setShipAI(new IdleAI());
+                    ships[i].addListener(new ShipModeListener(ships[i], List.of(new NavigatorGenerator(ships[i], targets[i]))));
                 }
                 start = t;
                 stage = 1;
@@ -310,7 +314,7 @@ final class Checks {
                 stage = 1;
                 return null;
             }
-            progress = "mode applied " + (inner(moded) instanceof CustomShipAI) + "; " + retreatState(moded) + "; control: " + retreatState(control);
+            progress = "mode applied " + ShipModesKt.hasShipModes(moded) + "; " + retreatState(moded) + "; control: " + retreatState(control);
             if (isRetreating(moded)) {
                 String detail = "after " + f(t - start) + " s at 30% hull: " + progress;
                 return isRetreating(control) ? Result.fail("the control ship without the mode retreated too, " + detail) : Result.pass(detail);
@@ -381,7 +385,7 @@ final class Checks {
                 stage = 1;
                 return null;
             }
-            progress = before + "; then ally " + moded.isAlly() + ", mode installed " + (inner(moded) instanceof CustomShipAI) + "; " + retreatState(moded)
+            progress = before + "; then ally " + moded.isAlly() + ", mode installed " + ShipModesKt.hasShipModes(moded) + "; " + retreatState(moded)
                     + "; control: " + retreatState(control);
             if (isRetreating(moded)) {
                 String detail = "after " + f(t - start) + " s at 30% hull: " + progress;

@@ -31,7 +31,7 @@ class StayAwayAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
 
     override fun blockCommands(): List<ShipCommand> {
         return if (shouldBackOff()){
-            listOf(ShipCommand.ACCELERATE)
+            listOf(ShipCommand.ACCELERATE, ShipCommand.DECELERATE)
         }else{
             emptyList()
         }

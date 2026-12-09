@@ -8,7 +8,6 @@ object Values {
     const val THIS_MOD_NAME = "AdvancedGunneryControl"
     const val CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY = "AGC_Tags"
     const val CUSTOM_SHIP_DATA_SHIP_MODES_KEY = "AGC_ShipTags"
-    const val CUSTOM_SHIP_DATA_SHIP_AI_KEY = "AGC_ShipAI"
     const val CUSTOM_SHIP_DATA_DO_NOT_OVERWRITE_AI_KEY = "AGC_doNotReplaceShipAI"
     const val COOP_MOD_SHIP_AI_NAME = "data.scripts.coopcombat.CoOpShipAI"
     const val CUSTOM_ENGINE_TAGS_KEY = "AGC_AutoAdvanceTags"

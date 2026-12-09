@@ -306,14 +306,11 @@ custom data and the original entry will be removed.
 
 #### Block AGC from assigning ship modes ####
 
-Ship modes replace the default ship AI of ships. The replacement AI delegates most calls 
-to the original AI, so in most cases, this shouldn't pose a problem. If you, however, replace the ship AI with your 
-own custom AI and need to access that AI from another script, that will cause problems.
-You can circumvent that by simply storing a reference to your custom AI somewhere (e.g. in custom ship data).
-However, if whatever you are trying to do is truly incompatible with AGC tinkering with the ship AI, you can set the
-following key in the ships custom data: AGC_doNotReplaceShipAI
-If that key is set, AGC will not replace the ship AI, essentially disabling ship modes for that ship for as long as 
-that key is set.
+Ship modes leave the ship AI in place. They are added to the ship as a listener that gives and blocks ship commands
+after the ship AI has run each frame, and only while an AI is flying the ship, so your own ship AI stays the one
+the ship uses. If whatever you are trying to do is still incompatible with AGC giving the ship commands, you can set
+the following key in the ships custom data: AGC_doNotReplaceShipAI
+If that key is set, ship modes do nothing on that ship for as long as that key is set.
 
 ```kotlin
 ship.setCustomData("AGC_doNotReplaceShipAI", true)

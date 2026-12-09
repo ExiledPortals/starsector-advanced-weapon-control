@@ -4,7 +4,6 @@ import com.dp.advancedgunnerycontrol.typesandvalues.ShipModesKt;
 import com.dp.advancedgunnerycontrol.typesandvalues.WeaponAITagsKt;
 import com.dp.advancedgunnerycontrol.weaponais.AGCUtilsKt;
 import com.dp.advancedgunnerycontrol.weaponais.FiringSolution;
-import com.dp.advancedgunnerycontrol.weaponais.shipais.CustomShipAI;
 import com.dp.advancedgunnerycontrol.weaponais.tags.BigShipTag;
 import com.dp.advancedgunnerycontrol.weaponais.tags.PrioritizeDense;
 import com.dp.advancedgunnerycontrol.weaponais.tags.ReduceRoFTag;
@@ -194,7 +193,7 @@ final class Checks2 {
             }
             for (ShipAPI enemy : enemies) stop(enemy);
             if (t < Checks.SETTLE + 6f) return null;
-            boolean installed = inner(ship) instanceof CustomShipAI;
+            boolean installed = ShipModesKt.hasShipModes(ship);
             float endDistance = Vector2f.sub(ship.getLocation(), enemies.get(1).getLocation(), null).length();
             String detail = "FarAway installed and ran 6 s " + installed + "; distance to the enemies " + f(startDistance) + " -> " + f(endDistance)
                     + "; deployment points " + f(AGCUtilsKt.deploymentPoints(ship)) + " (fleet member " + f(ship.getFleetMember().getDeploymentPointsCost())

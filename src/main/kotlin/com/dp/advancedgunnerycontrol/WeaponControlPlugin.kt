@@ -134,7 +134,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
     private fun reapplyShipModesAsNecessary() {
         engine.ships.filterNotNull().filter { it.owner == 0 }.forEach { ship ->
             if (loadShipModes(ship, Values.storageIndex).let { it.isNotEmpty() && !it.contains(defaultShipMode) }
-                && ship.shipAI != null && !hasCustomAI(ship)) {
+                && !hasShipModes(ship)) {
                 assignShipModes(loadShipModes(ship, Values.storageIndex), ship)
             }
         }

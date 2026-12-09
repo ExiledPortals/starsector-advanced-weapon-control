@@ -7,7 +7,7 @@ class AutofireShipAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
 
     override fun blockCommands(): List<ShipCommand> = listOf(ShipCommand.TOGGLE_AUTOFIRE)
 
-    override fun afterBaseAIAdvance() {
+    override fun actOnShip() {
         ship.weaponGroupsCopy.filterNot { it.isAutofiring }.forEach { it.toggleOn() }
     }
 }
