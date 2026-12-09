@@ -8,6 +8,7 @@ import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.dangerSourcesOf
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.evaluateDangerAtPoint
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.findSafePoint
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.getInvertedCommands
+import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.combat.ShieldAPI
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.ShipCommand
@@ -23,7 +24,7 @@ import kotlin.math.sin
 
 class StayFarAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
     private val navigator = PointNavigator(ship)
-    private val intervalTracker = IntervalUtil(50f, 50f)
+    private val intervalTracker = IntervalUtil(SCAN_INTERVAL_SECONDS, SCAN_INTERVAL_SECONDS)
     private var point: Vector2f? = null
     private val vecToPoint
         get() = point?.minus(ship.location)
@@ -52,7 +53,7 @@ class StayFarAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
 
 
     override fun generateCommands(): List<ShipCommandWrapper> {
-        intervalTracker.advance(1f)
+        intervalTracker.advance(Global.getCombatEngine()?.elapsedInLastFrame ?: 0f)
         if(intervalTracker.intervalElapsed() || point == null){
             point = findSafePoint(ship)
             val enemies = dangerSourcesOf(CombatUtils.getShipsWithinRange(ship.location, 3000f).filter { isEnemyOf(ship, it) })
@@ -76,6 +77,10 @@ class StayFarAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
 
     override fun blockCommands(): List<ShipCommand> {
         return commandsToBlock
+    }
+
+    companion object {
+        private const val SCAN_INTERVAL_SECONDS = 0.8f
     }
 
     private fun isBackwardsSafer(enemies: List<DangerSource>): Boolean{
