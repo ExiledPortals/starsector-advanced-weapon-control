@@ -1,4 +1,4 @@
-# Advanced Weapon Control - Starsector Mod #
+# Advanced Weapon Control - Clanker fork #
 
 ![Cover Image](imgs/agc.png "Cover Image")
 
@@ -12,6 +12,10 @@ Note: If you don't have a markdown renderer handy, you can read the online versi
 <https://github.com/DesperatePeter/starsector-advanced-weapon-control/blob/master/README.md>
 
 Also visit the forums post: <https://fractalsoftworks.com/forum/index.php?topic=21280.0>
+
+The fork you are seeing here has attempted to use Claude Opus 5.5 to integrate the UI into the refit screen, fix bugs, organise code and achieve some behaviour not possible before. 
+
+Please note: AI makes mistakes and while I have diligently worked to understand and validate this code, I may have missed something. Please let me know if that's the case.
 
 ## TL;DR Instructions ##
 
