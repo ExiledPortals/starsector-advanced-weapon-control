@@ -10,7 +10,7 @@ class PDTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
         return isValidPDTargetForWeapon(entity, weapon)
     }
 
-    override fun isBaseAiOverridable(): Boolean = false
+    override fun isBaseAiOverridable(): Boolean = true
 
     override fun isValid(): Boolean {
         return isPD(weapon) && super.isValid()
