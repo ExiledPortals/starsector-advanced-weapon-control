@@ -5,6 +5,7 @@ import com.dp.advancedgunnerycontrol.weaponais.computeTimeToTravel
 import com.dp.advancedgunnerycontrol.weaponais.hasPhaseCloak
 import com.fs.starfarer.api.combat.CombatEntityAPI
 import com.fs.starfarer.api.combat.ShipAPI
+import com.fs.starfarer.api.combat.ShipSystemAPI
 import com.fs.starfarer.api.combat.WeaponAPI
 
 class AvoidPhaseTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
@@ -28,6 +29,7 @@ class AvoidPhaseTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
         val phase = solution.target.phaseCloak ?: return false
         val flux = solution.target.fluxTracker ?: return false
         val ttt = computeTimeToTravel(weapon, solution.aimPoint)
+        if (phase.isChargedown) return isPhasedAgainOrStill(phase, ttt)
         return if (phase.isActive) {
             val canMaintainPhase = ((flux.currFlux + ttt * phase.fluxPerSecond) < flux.maxFlux)
             val canRePhase = phase.cooldown < ttt
@@ -38,5 +40,15 @@ class AvoidPhaseTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
             val isOverloadedOrVenting = flux.overloadTimeRemaining > ttt || (flux.isVenting && flux.timeToVent > ttt)
             canPhase && !isOverloadedOrVenting
         }
+    }
+
+    private fun isPhasedAgainOrStill(phase: ShipSystemAPI, ttt: Float): Boolean {
+        val chargedownLeft = phase.effectLevel * phase.chargeDownDur
+        val phasedTimeLeft = chargedownLeft - PHASED_ABOVE_EFFECT_LEVEL * phase.chargeDownDur
+        return ttt < phasedTimeLeft || ttt > chargedownLeft + phase.cooldown
+    }
+
+    companion object {
+        private const val PHASED_ABOVE_EFFECT_LEVEL = 0.5f
     }
 }
