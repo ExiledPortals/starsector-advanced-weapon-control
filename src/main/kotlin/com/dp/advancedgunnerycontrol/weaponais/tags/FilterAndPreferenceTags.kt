@@ -2,12 +2,14 @@ package com.dp.advancedgunnerycontrol.weaponais.tags
 
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.weaponais.FiringSolution
+import com.dp.advancedgunnerycontrol.weaponais.computeTimeToTravel
 import com.dp.advancedgunnerycontrol.weaponais.hasPhaseCloak
 import com.dp.advancedgunnerycontrol.weaponais.isPD
 import com.fs.starfarer.api.combat.CombatEntityAPI
 import com.fs.starfarer.api.combat.MissileAPI
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.WeaponAPI
+import kotlin.math.max
 
 abstract class FilterTag(weapon: WeaponAPI, private val keeps: (CombatEntityAPI) -> Boolean) : WeaponAITagBase(weapon) {
     override fun isValidTarget(entity: CombatEntityAPI): Boolean = super.isValidTarget(entity) && keeps(entity)
@@ -45,7 +47,13 @@ class NoMissilesTag(weapon: WeaponAPI) : FilterTag(weapon, { it !is MissileAPI }
 class OverloadTag(weapon: WeaponAPI) : FilterTag(weapon, { entity ->
     val flux = (entity as? ShipAPI)?.fluxTracker
     flux?.isOverloaded == true || flux?.isVenting == true
-})
+}) {
+    override fun shouldFire(solution: FiringSolution): Boolean {
+        val flux = (solution.target as? ShipAPI)?.fluxTracker ?: return false
+        val ventTimeLeft = if (flux.isVenting) flux.timeToVent else 0f
+        return max(flux.overloadTimeRemaining, ventTimeLeft) > computeTimeToTravel(weapon, solution.aimPoint)
+    }
+}
 
 class ShieldsOff(weapon: WeaponAPI) : FilterTag(weapon, { (it as? ShipAPI)?.shield?.isOff != false })
 
