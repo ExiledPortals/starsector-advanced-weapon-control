@@ -20,10 +20,14 @@ abstract class ShieldTagBase(
     private fun isWanted(shieldFactor: Float): Boolean =
         if (avoidShields) shieldFactor < shieldThreshold else shieldFactor > shieldThreshold
 
+    private fun ignoresShieldsOf(entity: CombatEntityAPI): Boolean =
+        Settings.ignoreFighterShields() && (entity as? ShipAPI)?.isFighter == true
+
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean =
-        anyTargetAllowed() || isWanted(computeShieldFactor(entity, weapon))
+        anyTargetAllowed() || ignoresShieldsOf(entity) || isWanted(computeShieldFactor(entity, weapon))
 
     override fun computeTargetPriorityModifier(solution: FiringSolution): Float {
+        if (ignoresShieldsOf(solution.target)) return 1f
         if (avoidShields) return computeShieldFactor(solution.target, weapon) + 0.1f
         val ship = solution.target as? ShipAPI ?: return 1f
         return 1f / (computeShieldFactor(ship, weapon) + 0.5f)
@@ -32,7 +36,7 @@ abstract class ShieldTagBase(
     override fun shouldFire(solution: FiringSolution): Boolean {
         if (anyTargetAllowed()) return true
         val ship = solution.target as? ShipAPI ?: return avoidShields
-        if (Settings.ignoreFighterShields() && ship.isFighter) return true
+        if (ignoresShieldsOf(ship)) return true
         val timeToTravel = computeTimeToTravel(weapon, solution.aimPoint)
         return isWanted(computeShieldFactor(ship, weapon, timeToTravel))
     }
