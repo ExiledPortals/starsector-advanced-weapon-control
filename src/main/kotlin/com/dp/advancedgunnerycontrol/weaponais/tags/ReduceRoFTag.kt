@@ -19,10 +19,14 @@ class ReduceRoFTag(weapon: WeaponAPI, factor: Float) : WeaponAITagBase(weapon) {
 
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = false
 
-    override fun shouldFire(solution: FiringSolution): Boolean {
-        if (weapon.isFiring) lastFiredAt = now
-        return now - lastFiredAt > totalCooldown
-    }
+    override fun shouldFire(solution: FiringSolution): Boolean = !isWaiting()
+
+    override fun holdsFireWithoutTarget(): Boolean = isWaiting()
 
     override fun isBaseAiOverridable(): Boolean = true
+
+    private fun isWaiting(): Boolean {
+        if (weapon.isFiring) lastFiredAt = now
+        return now - lastFiredAt <= totalCooldown
+    }
 }

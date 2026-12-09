@@ -116,6 +116,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
         if (Settings.enableAutoSaveLoad()) initNewlyDeployedShips(deployChecker.checkDeployment())
 
         TagBasedAI.getTagsRegisteredForEveryFrameAdvancement().forEach { it.advance() }
+        TagBasedAI.holdFireTagsForbidWhenShipAIFires(engine.ships)
 
         if (keyManager.parseInputEvents(events)) {
             processControlEvents()

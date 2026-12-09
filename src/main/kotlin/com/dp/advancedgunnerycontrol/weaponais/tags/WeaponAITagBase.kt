@@ -54,6 +54,8 @@ abstract class WeaponAITagBase(protected val weapon: WeaponAPI) {
 
     open fun keepsAutofireOn(): Boolean = false
 
+    open fun holdsFireWithoutTarget(): Boolean = false
+
     companion object {
         fun forceAutofire(weapon: WeaponAPI) {
             val ship = weapon.ship ?: return
