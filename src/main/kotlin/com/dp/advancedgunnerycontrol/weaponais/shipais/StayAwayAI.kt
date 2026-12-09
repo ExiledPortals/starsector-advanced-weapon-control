@@ -1,6 +1,7 @@
 package com.dp.advancedgunnerycontrol.weaponais.shipais
 
 import com.dp.advancedgunnerycontrol.weaponais.determineUniversalShipTarget
+import com.dp.advancedgunnerycontrol.weaponais.isEnemyOf
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.ShipCommand
 import org.lazywizard.lazylib.ext.minus
@@ -38,8 +39,8 @@ class StayAwayAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
     }
 
     private fun shouldBackOff(): Boolean{
-        val shipTargetDistance = ship.determineUniversalShipTarget()?.location?.minus(ship.location)?.length()
-            ?: return false
-        return shipTargetDistance < computeIdealEngagementRange()
+        val target = ship.determineUniversalShipTarget() ?: return false
+        if (!isEnemyOf(ship, target)) return false
+        return (target.location - ship.location).length() < computeIdealEngagementRange()
     }
 }
