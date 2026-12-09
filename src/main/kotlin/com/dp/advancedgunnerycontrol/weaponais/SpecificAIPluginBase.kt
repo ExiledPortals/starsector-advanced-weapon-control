@@ -6,6 +6,7 @@ package com.dp.advancedgunnerycontrol.weaponais
 
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.typesandvalues.Values
+import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.combat.*
 import org.lazywizard.lazylib.combat.CombatUtils
 import org.lazywizard.lazylib.ext.minus
@@ -93,9 +94,9 @@ abstract class SpecificAIPluginBase(
 
     protected fun advanceWithCustomAI() {
         var potentialTargets = (calculateFiringSolutions(
-            getRelevantEntitiesWithinRange().filter { isHostile(it, weapon.ship) }
+            getRelevantEntitiesWithinRange().filter { isEngageable(it) }
         ).filter { isInRange(it.aimPoint, effectiveCollRadius(it.target)) } +
-                calculateFiringSolutions(getRelevenEntitiesOutOfRange().filter { isHostile(it, weapon.ship) })
+                calculateFiringSolutions(getRelevenEntitiesOutOfRange().filter { isEngageable(it) })
                 ).filter { canAimAt(it) }
 
 
@@ -110,9 +111,19 @@ abstract class SpecificAIPluginBase(
 
         solution = potentialTargets.minByOrNull { computeTargetPriority(it) }
 
-        computeIfShouldFire(potentialTargets, allies).let {
-            weaponShouldFire = it
-        }
+        weaponShouldFire = computeIfShouldFire(potentialTargets, allies) && !isWastedOnPhasedTarget(solution?.target)
+    }
+
+    private fun isEngageable(entity: CombatEntityAPI): Boolean {
+        if (!isHostile(entity, weapon.ship)) return false
+        if (entity is ShipAPI && (!entity.isTargetable || entity.isShuttlePod)) return false
+        if (weapon.ship.isDrone) return true
+        return Global.getCombatEngine()?.getFogOfWar(weapon.ship.owner)?.isVisible(entity) != false
+    }
+
+    private fun isWastedOnPhasedTarget(target: CombatEntityAPI?): Boolean {
+        if ((target as? ShipAPI)?.isPhased != true) return false
+        return weapon.usesAmmo() || weapon.cooldown >= LONG_COOLDOWN_SECONDS
     }
 
     protected open fun getFriendlies(): List<FiringSolution> {
@@ -304,6 +315,7 @@ abstract class SpecificAIPluginBase(
     }
 
     companion object {
+        private const val LONG_COOLDOWN_SECONDS = 5f
         protected val aimingToleranceFactor: Float get() = 1.0f * Settings.customAITriggerHappiness()
         protected val aimingToleranceFlat: Float get() = 10f * Settings.customAITriggerHappiness()
     }
