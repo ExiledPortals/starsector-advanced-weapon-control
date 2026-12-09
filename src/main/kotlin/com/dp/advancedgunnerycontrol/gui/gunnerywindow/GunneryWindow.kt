@@ -30,7 +30,6 @@ class GunneryWindow(
     private val width: Float,
     private val height: Float,
     private val initialMember: FleetMemberAPI?,
-    /** The variant to edit for [initialMember] instead of its own, such as refit's working copy. */
     private val initialMemberVariant: ShipVariantAPI? = null
 ) {
     private val members = Global.getSector().playerFleet.membersWithFightersCopy.filter { !it.isFighterWing }
@@ -84,7 +83,6 @@ class GunneryWindow(
         gunneryPanel = createGunneryPanel(ship, member)
     }
 
-    /** The tag controls work without a preview ship; fleet members that aren't modules use their own id. */
     private fun createGunneryPanel(ship: Ship?, member: FleetMemberAPI): GunneryPanel {
         val variant = initialMemberVariant?.takeIf { member == initialMember } ?: member.variant
         val context = if (ship != null) GunneryContext(ship, member, variant) else GunneryContext(member.id, member, variant)

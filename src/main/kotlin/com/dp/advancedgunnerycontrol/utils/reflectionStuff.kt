@@ -12,10 +12,6 @@ class AdvancedGunneryControlLogClass
 // will randomly throw exceptions when set to true
 const val TEST_MODE = false
 
-/**
- * Handles to the java.lang.reflect methods these helpers use. Mod code can't name those classes (the game's script
- * loader refuses them), so they're reached through method handles, built once on first use.
- */
 private class ReflectAccess {
     private val methodClass = Class.forName("java.lang.reflect.Method", false, Class::class.java.classLoader)
     private val fieldClass = Class.forName("java.lang.reflect.Field", false, Class::class.java.classLoader)
@@ -29,11 +25,8 @@ private class ReflectAccess {
     val fieldSetAccessible: MethodHandle = lookup.findVirtual(fieldClass, "setAccessible", MethodType.methodType(Void.TYPE, Boolean::class.javaPrimitiveType))
 }
 
-// A failed build is retried on the next use, and that use logs the failure as before.
 private val reflect by lazy { ReflectAccess() }
 
-// What a class declares never changes, so the lookups below are done once per class and name. The refit screen runs
-// about ten of them every frame. Only successful lookups are kept; a failure is retried and logged on every call.
 private data class MemberKey(val type: Class<*>, val name: String, val declared: Boolean = false)
 
 private val methodsByName = HashMap<MemberKey, List<Any>>()
@@ -42,7 +35,6 @@ private val methodsByReturnType = HashMap<MemberKey, Any>()
 private val fieldsByName = HashMap<MemberKey, List<Any>>()
 private val fieldsByTypeName = HashMap<MemberKey, List<Any>>()
 
-/** The class's fields (made accessible) for which [matches] holds, in declaration order. */
 private fun accessibleFields(type: Class<*>, matches: (field: Any) -> Boolean): List<Any> {
     val fields: Array<out Any> = type.declaredFields
     return fields.filter {
@@ -51,7 +43,6 @@ private fun accessibleFields(type: Class<*>, matches: (field: Any) -> Boolean): 
     }
 }
 
-/** The class's methods named [name], public ones (inherited too) or, if [declared], its own. In the order the JVM lists them. */
 private fun methodsNamed(type: Class<*>, name: String, declared: Boolean): List<Any> =
     methodsByName.getOrPut(MemberKey(type, name, declared)) {
         val methods: Array<out Any> = if (declared) type.declaredMethods else type.methods
@@ -125,7 +116,6 @@ fun hasMethodNamed(instanceToGetFrom: Any, methodName: String, narrativeContext:
     }
 }
 
-/** Invokes the first method named [methodName] that accepts [arguments]; if every one throws, the last error is logged. */
 fun invokeMethodByName(methodName: String, instance: Any, vararg arguments: Any?, declared: Boolean = false, narrativeContext: String? = null) : Any?
 {
     try {
@@ -169,7 +159,6 @@ fun invokeMethodThatReturnsType(instance: Any, returnTypeNameContains: String, v
         val key = MemberKey(instance::class.java, returnTypeNameContains)
         val foundMethod = methodsByReturnType[key] ?: run {
             val methods: Array<out Any> = instance::class.java.declaredMethods
-            // the last match, as before
             methods.lastOrNull { reflect.methodReturnType.invoke(it).toString().contains(returnTypeNameContains) }
                 ?.also { methodsByReturnType[key] = it }
         }

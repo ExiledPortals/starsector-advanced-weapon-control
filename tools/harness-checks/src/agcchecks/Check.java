@@ -37,7 +37,6 @@ abstract class Check {
         this.timeout = timeout;
     }
 
-    /** Returns null while running. t is seconds since the check started. */
     abstract Result tick(float t, float dt);
 
     void cleanup() {

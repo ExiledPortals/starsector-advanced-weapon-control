@@ -11,10 +11,6 @@ import org.apache.log4j.Logger;
 
 import java.util.List;
 
-/**
- * Runs AGC checks in the refit simulator during an Exiled Sector harness run whose scenario contains "agcChecks".
- * Does nothing otherwise.
- */
 public final class AgcHarnessChecks extends BaseEveryFrameCombatPlugin {
 
     static final Logger LOG = Global.getLogger(AgcHarnessChecks.class);
@@ -57,7 +53,6 @@ public final class AgcHarnessChecks extends BaseEveryFrameCombatPlugin {
 
     private String lastWatched;
 
-    /** With "agcWatch" in the scenario: logs the player ship's selected weapon group whenever it or the pause changes. */
     private void watch() {
         ShipAPI ship = engine.getPlayerShip();
         if (ship == null) return;

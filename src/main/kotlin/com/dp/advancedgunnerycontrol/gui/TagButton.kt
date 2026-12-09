@@ -62,8 +62,6 @@ class TagButton(var ship: FleetMemberAPI, var group: Int, tag: String, button: B
 
     private fun updateDisabledButtons() {
         val storedTags = loadPersistentTags(ship.id, ship, group, AGCGUI.storageIndex)
-        // Tags this group's weapons can't use are greyed out but stay stored: they come back if the weapons change again,
-        // combat skips them anyway, and with weapon composition sharing the same entry belongs to other ships too.
         val unusableTags = storedTags.filter { shouldTagBeDisabled(group, ship, it) }
         val tags = (storedTags - unusableTags.toSet()).toMutableList()
         sameGroupButtons.forEach {

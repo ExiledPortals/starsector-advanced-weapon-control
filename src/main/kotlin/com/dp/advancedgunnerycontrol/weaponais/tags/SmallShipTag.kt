@@ -13,7 +13,6 @@ class SmallShipTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
     }
 
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean {
-        // README: the custom AI takes over when the vanilla AI targets a destroyer or bigger
         if (entity !is ShipAPI) return false
         return entity.isFrigate || entity.isFighter
     }

@@ -31,7 +31,6 @@ class WeaponGroupDialogHandler {
     }
 
     fun abandon() {
-        // release even if restoring fails, or the restore is retried (and the vanilla table re-added) every frame
         try {
             extension?.restoreVanilla()
         } finally {
@@ -45,7 +44,6 @@ class WeaponGroupDialogHandler {
             "getDialogParentForSubDialog", core, narrativeContext = "WeaponGroupDialogHandler, finding the dialog parent"
         ) as? UIPanelAPI
         if (dialogParent == null) {
-            // Only frames in a row count: one bad frame now and then shouldn't switch the panel off for the session.
             lookupFailures++
             if (lookupFailures == MAX_LOOKUP_FAILURES) {
                 Global.getLogger(WeaponGroupDialogHandler::class.java)

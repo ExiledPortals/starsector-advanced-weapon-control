@@ -8,16 +8,11 @@ import com.fs.starfarer.api.combat.MissileAPI
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.WeaponAPI
 
-/** A tag that only narrows which targets are allowed: those the base rules allow and [keeps] accepts. */
 abstract class FilterTag(weapon: WeaponAPI, private val keeps: (CombatEntityAPI) -> Boolean) : WeaponAITagBase(weapon) {
     override fun isValidTarget(entity: CombatEntityAPI): Boolean = super.isValidTarget(entity) && keeps(entity)
     override fun isBaseAiOverridable(): Boolean = true
 }
 
-/**
- * A tag that prefers targets [prefers] accepts, by dividing their priority by [multiplier], without forbidding the
- * rest. When only the vanilla AI's target can be used, it must be one of the preferred kind.
- */
 abstract class PreferenceTag(
     weapon: WeaponAPI,
     private val multiplier: Float,
@@ -41,13 +36,11 @@ class NoMissilesTag(weapon: WeaponAPI) : FilterTag(weapon, { it !is MissileAPI }
     override fun isValid(): Boolean = super.isValid() && isPD(weapon)
 }
 
-/** Overloaded: only ships that are overloaded or venting. */
 class OverloadTag(weapon: WeaponAPI) : FilterTag(weapon, { entity ->
     val flux = (entity as? ShipAPI)?.fluxTracker
     flux?.isOverloaded == true || flux?.isVenting == true
 })
 
-/** Only targets without a shield or with their shield off. */
 class ShieldsOff(weapon: WeaponAPI) : FilterTag(weapon, { (it as? ShipAPI)?.shield?.isOff != false })
 
 class PrioritizeFightersTag(weapon: WeaponAPI, multiplier: Float) : PreferenceTag(weapon, multiplier, ::isFighter)

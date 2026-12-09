@@ -28,10 +28,6 @@ fun saveJsonMapAsFile(file: String, map: Map<String, List<String>>){
     data.save()
 }
 
-/**
- * Reads a map of string lists from saves/common. These files can be edited by hand, so a file that can't be parsed gives
- * null and entries that aren't lists of strings are skipped, each with an error in the log, instead of throwing.
- */
 fun readJsonMapFromFile(file:String): Map<String, List<String>>?{
     val logger = Global.getLogger(JsonFiles::class.java)
     val data = try {

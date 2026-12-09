@@ -24,7 +24,6 @@ abstract class WeaponAITagBase(protected val weapon: WeaponAPI) {
      */
     open fun addFarAwayTargets(): List<CombatEntityAPI> = emptyList()
 
-    /** Multiplies the target's priority; lower is preferred. 1 leaves it alone. */
     open fun computeTargetPriorityModifier(solution: FiringSolution): Float = 1f
 
     /**

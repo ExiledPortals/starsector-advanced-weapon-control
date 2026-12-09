@@ -17,7 +17,6 @@ class RefitScreenPanel(private val gui: MagicCombatGuiBase, private val parent: 
 
     override fun renderBelow(amount: Float) {
         if (pos == null) return
-        // dims the whole screen behind the classic AGC menu
         fillRectangle(0f, 0f, Global.getSettings().screenWidth, Global.getSettings().screenHeight, 0.3f, 0.3f, 0.3f, 0.4f)
     }
 

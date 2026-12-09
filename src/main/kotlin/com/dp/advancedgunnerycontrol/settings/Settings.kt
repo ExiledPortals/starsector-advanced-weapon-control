@@ -124,7 +124,6 @@ object Settings : SettingsDefinition() {
         return simpleTagList()
     }
 
-    /** The tag list advanced mode shows, whichever mode the player chose. */
     fun getAdvancedWeaponTagList() : List<String>{
         return when(listVariant()){
             "classic" -> classicTagList()
@@ -146,7 +145,6 @@ object Settings : SettingsDefinition() {
         shipModeStorage = StorageBaseIntKey.assembleStorageArray("$" + Values.THIS_MOD_NAME + "shipModes")
         tagStorage = StorageBaseIntKey.assembleStorageArray("$" + Values.THIS_MOD_NAME + "tags")
         tagStorageByWeaponComposition = StorageBase.assembleStorageArray("$" + Values.THIS_MOD_NAME + "tagsAlt")
-        // maxLoadouts may have shrunk below the selected loadout
         if (Values.storageIndex >= tagStorage.size) Values.storageIndex = 0
         if (AGCGUI.storageIndex >= tagStorage.size) AGCGUI.storageIndex = 0
         originalClassicTagList = classicTagList().toMutableList()

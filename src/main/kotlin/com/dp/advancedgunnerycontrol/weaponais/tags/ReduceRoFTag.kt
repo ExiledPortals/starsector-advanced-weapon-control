@@ -13,13 +13,10 @@ class ReduceRoFTag(weapon: WeaponAPI, factor: Float) : WeaponAITagBase(weapon) {
     private val now: Float
         get() = Global.getCombatEngine()?.getTotalElapsedTime(false) ?: 0f
 
-    // Called every frame the weapon's AI runs, with or without a target, so the time since the last shot keeps counting
-    // while nothing is in range or another tag holds fire.
     override fun advance() {
         if (weapon.isFiring) lastFiredAt = now
     }
 
-    // As originally designed, the weapon always uses AGC's own target selection, which keeps non-PD weapons off missiles.
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = false
 
     override fun shouldFire(solution: FiringSolution): Boolean {

@@ -42,7 +42,6 @@ open class SettingsDefinition {
     }
 
     protected open fun applySettings() {
-        // Without a readable settings.editme, LunaLib values still apply; the rest keep their current values.
         val json = settings ?: JSONObject()
         settinglist.forEach { setting -> setting.load(json) }
     }

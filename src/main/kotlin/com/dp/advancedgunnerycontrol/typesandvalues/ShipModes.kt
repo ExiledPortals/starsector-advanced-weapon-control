@@ -12,10 +12,6 @@ import java.lang.ref.WeakReference
 
 private fun percent(fraction: Float) = "${(fraction * 100f).toInt()}%"
 
-/**
- * Every ship mode, declared once: the name players see and the settings store, its tooltip (built on each use, so
- * the thresholds shown follow the current settings) and the ship AI that carries it out.
- */
 enum class ShipModes(
     val modeName: String,
     private val describe: () -> String,
@@ -78,7 +74,6 @@ val detailedShipModeDescriptions: Map<ShipModes, String> get() = ShipModes.value
 
 fun shouldNotOverrideShipAI(ship: ShipAPI): Boolean{
     if (ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_DO_NOT_OVERWRITE_AI_KEY)) return true
-    // ship.shipAI is the game's container around the Co-op AI, never the Co-op AI itself
     val runningAI = ship.shipAI?.let { innerShipAI(it) } ?: return false
     return runningAI.javaClass.name == Values.COOP_MOD_SHIP_AI_NAME
 }
@@ -89,7 +84,6 @@ fun assignShipModes(modes: List<String>, ship: ShipAPI, forceAssign: Boolean = f
     if (ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_SHIP_AI_KEY)) {
         ship.customData.remove(Values.CUSTOM_SHIP_DATA_SHIP_AI_KEY)
     }
-    // drop the previous ship modes, so they are replaced instead of stacked
     val runningAI = innerShipAI(currentAI)
     if (runningAI is CustomShipAI) ship.shipAI = unwrapCustomShipAI(runningAI)
     val baseAI = ship.shipAI ?: return
@@ -120,7 +114,7 @@ fun getCustomShipAI(ship: ShipAPI): CustomShipAI? {
 }
 
 fun persistShipModes(shipId: String, loadoutIndex: Int, tags: List<String>) {
-    if (shipId == "") return // no usable id: don't pool every such ship under one shared entry
+    if (shipId == "") return
     Settings.shipModeStorage[loadoutIndex].modesByShip[shipId] = mutableMapOf()
     Settings.shipModeStorage[loadoutIndex].modesByShip[shipId]?.set(0, tags)
 }

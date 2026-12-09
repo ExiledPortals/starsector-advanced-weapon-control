@@ -39,14 +39,8 @@ class GunneryContext(val shipId: String, val member: FleetMemberAPI, val variant
         return groupWeaponSummary(group, variant)
     }
 
-    // Keyed by the working variant: in the weapon groups dialog its groups can differ from the member's saved variant.
     private fun storedTags(groupIndex: Int): List<String> = loadPersistentTags(shipId, member, groupIndex, loadoutIndex, variant)
 
-    /**
-     * The group's tags that its current weapons can use. Stored tags the weapons can't use (a PD tag after the IPDA hull
-     * mod is removed, say) stay stored but are left out here: they come back if the weapons change again, combat skips
-     * them anyway, and with weapon composition sharing the same entry belongs to other ships too.
-     */
     fun tagsOf(groupIndex: Int): List<String> = storedTags(groupIndex).filterNot { shouldTagBeDisabled(groupIndex, variant, it) }
 
     fun toggleTag(groupIndex: Int, tag: String) {

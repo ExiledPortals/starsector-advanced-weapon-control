@@ -81,7 +81,6 @@ class StayFarAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
     private fun isBackwardsSafer(enemies: List<DangerSource>): Boolean{
         val toPoint = vecToPoint ?: return false
         if (toPoint.lengthSquared() < 1f) return false
-        // probe 1000 units toward the safe point
         val vec = Vector2f(toPoint).normalise(null)
         vec.scale(1000f)
         return 0.8f * currentDanger > evaluateDangerAtPoint(ship.location + vec, enemies)

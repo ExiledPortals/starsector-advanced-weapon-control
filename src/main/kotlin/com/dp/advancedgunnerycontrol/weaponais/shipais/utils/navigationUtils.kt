@@ -36,7 +36,6 @@ fun findSafePoint(ship: ShipAPI): Vector2f?{
     }?.last()
 }
 
-/** What [evaluateDangerAtPoint] needs to know about an enemy, worked out once rather than for every point it rates. */
 class DangerSource(val location: Vector2f, val averageRange: Float, val deploymentPoints: Float)
 
 fun dangerSourcesOf(enemies: List<ShipAPI>): List<DangerSource> = enemies.map { enemy ->
@@ -101,13 +100,10 @@ class PointNavigator(private val ship: ShipAPI){
         val toReturn = mutableListOf<ShipCommandWrapper>()
         if(distance < DEFAULT_APPROACH_DISTANCE) return emptyList()
         val facingToTarget = Misc.normalizeAngle(Misc.getAngleInDegrees(ship.location, point) + angleOffset)
-        // signed shortest turn, positive is counterclockwise (TURN_LEFT)
         val rotation = MathUtils.getShortestRotation(ship.facing, facingToTarget)
         val deltaFacingAbs = abs(rotation)
         val shouldTurnInPositiveDirection = rotation > 0f
 
-        // At most one turn command: the game applies both turns if given both, and the caller blocks the inverse of
-        // every command, which would then drop all turning for the frame.
         determineTurningCommand(deltaFacingAbs, shouldTurnInPositiveDirection)?.let {
             toReturn.add(ShipCommandWrapper(it))
         }
@@ -120,10 +116,6 @@ class PointNavigator(private val ship: ShipAPI){
         return toReturn
     }
 
-    /**
-     * Turns toward the target, or against the current rotation to brake once the ship would otherwise overshoot.
-     * Braking is a counter-turn, which the game applies at the full turn acceleration the projection below assumes.
-     */
     private fun determineTurningCommand(deltaFacingAbs: Float, isPositiveDirection: Boolean): ShipCommand?{
         val deltaFacing = if(isPositiveDirection) deltaFacingAbs else -deltaFacingAbs
         if(deltaFacingAbs < FACING_TOLERANCE && abs(ship.angularVelocity) < ANGULAR_VEL_TOLERANCE) return null

@@ -3,10 +3,6 @@ package com.dp.advancedgunnerycontrol.weaponais.shipais
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.ShipCommand
 
-/**
- * The commands the ship AI must not issue while every group is meant to autofire: selecting a group (unless the
- * selected group is empty) and toggling autofire (once every group already autofires).
- */
 fun commandsThatBreakAutofire(ship: ShipAPI): List<ShipCommand> {
     val isEverythingOnAutofire = ship.weaponGroupsCopy.all { it.isAutofiring }
     val isEmptyGroupSelected = ship.selectedGroupAPI == null || ship.selectedGroupAPI.weaponsCopy?.isEmpty() != false

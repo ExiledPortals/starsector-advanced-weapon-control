@@ -205,11 +205,6 @@ abstract class SpecificAIPluginBase(
         return solution?.target as? MissileAPI
     }
 
-    /**
-     * The game stops a weapon at the edge of its arc and fires along wherever it points, so like the vanilla autofire
-     * AI, only pick targets inside the arc (with some room for the target's size). Weapons that don't aim, such as
-     * guided missiles, can take any target.
-     */
     private fun canAimAt(solution: FiringSolution): Boolean {
         if (!isAimable(weapon)) return true
         return isWithinArc(solution.aimPoint, effectiveCollRadius(solution.target))
@@ -235,7 +230,6 @@ abstract class SpecificAIPluginBase(
         if(spread < Settings.useConeFFForSpreadOver()){
             return friendlies.any {firingSol ->
                 val colRad = effectiveCollRadius(firingSol.target) * Settings.customAIFriendlyFireCaution()
-                // compare against the shot being checked, or the current target when checking the current facing
                 val isCloserThanTgt = (aimPoint ?: solution?.aimPoint)?.let { tp ->
                     linearDistanceFromWeapon(
                         firingSol.aimPoint,
@@ -310,7 +304,6 @@ abstract class SpecificAIPluginBase(
     }
 
     companion object {
-        // Read on every use, so a changed trigger happiness setting applies without restarting the game.
         protected val aimingToleranceFactor: Float get() = 1.0f * Settings.customAITriggerHappiness()
         protected val aimingToleranceFlat: Float get() = 10f * Settings.customAITriggerHappiness()
     }

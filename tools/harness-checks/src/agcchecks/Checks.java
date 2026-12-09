@@ -63,7 +63,6 @@ final class Checks {
         return String.format(Locale.ROOT, "%.1f", value);
     }
 
-    /** Gives one command and blocks others, like a ship mode. */
     static final class FixedGenerator extends ShipCommandGenerator {
         private final ShipCommand command;
         private final List<ShipCommand> blocks;
@@ -78,7 +77,6 @@ final class Checks {
         @Override public List<ShipCommand> blockCommands() { return blocks; }
     }
 
-    /** Steers to a point the way the FarAway mode does: navigator commands, inverse commands blocked. */
     static final class NavigatorGenerator extends ShipCommandGenerator {
         private final PointNavigator navigator;
         private final Vector2f target;
@@ -105,7 +103,6 @@ final class Checks {
         @Override public List<ShipCommand> blockCommands() { return blocks; }
     }
 
-    /** Rejects every target of the vanilla weapon AI, so AGC's own target selection runs. */
     static final class UseCustomAITag extends WeaponAITagBase {
         UseCustomAITag(WeaponAPI weapon) { super(weapon); }
         @Override public float computeTargetPriorityModifier(FiringSolution solution) { return 1f; }
@@ -116,7 +113,6 @@ final class Checks {
         @Override public boolean isValidTarget(CombatEntityAPI entity) { return true; }
     }
 
-    // 6b149f9 (and its in-game correction): modes replace each other, DEFAULT turns them off
     static final class ModesAssign extends Check {
         ShipAPI ship;
         String detail;
@@ -158,7 +154,6 @@ final class Checks {
         }
     }
 
-    // 9ee3e36: the Co-op mod's AI is recognised through the game's container
     static final class CoopRespected extends Check {
         ShipAPI ship;
 
@@ -179,7 +174,6 @@ final class Checks {
         }
     }
 
-    // b8ce82f: one mode's block no longer deletes another mode's command
     static final class ModesConflict extends Check {
         ShipAPI forward, backward;
         float start;
@@ -217,7 +211,6 @@ final class Checks {
         }
     }
 
-    // NeverVent wins over a vent command from a mode listed before it (blocks other than movement are not reordered)
     static final class NeverVentWins extends Check {
         ShipAPI ship;
         float start;
@@ -244,7 +237,6 @@ final class Checks {
         }
     }
 
-    // 2430ced and 5400f78: turns the short way across 0 degrees and settles on the heading
     static final class NavigationTurns extends Check {
         final ShipAPI[] ships = new ShipAPI[2];
         final float[] startFacing = {10f, 350f};
@@ -297,7 +289,6 @@ final class Checks {
         }
     }
 
-    // ebc49c4: enemy ships given the retreat mode by another mod retreat
     static final class RetreatEnemyFromOtherMod extends Check {
         ShipAPI moded, control;
         float start;
@@ -328,7 +319,6 @@ final class Checks {
         }
     }
 
-    // ebc49c4: allied ships with the retreat mode retreat
     static final class RetreatAlly extends Check {
         ShipAPI moded, control;
         float start;
@@ -401,7 +391,6 @@ final class Checks {
         }
     }
 
-    // regression check: the player's own ships still retreat, paying a command point
     static final class RetreatPlayer extends Check {
         ShipAPI moded;
         float start;
@@ -430,7 +419,6 @@ final class Checks {
         }
     }
 
-    // ed02767 and c314d79: the custom weapon AI only picks targets inside the arc, and the friendly fire filter keeps targets
     static final class ArcTargeting extends Check {
         static final List<String> CANDIDATES = List.of("hammerhead_Balanced", "enforcer_Assault", "dominator_Assault", "lasher_CS",
                 "wolf_CS", "sunder_CS", "onslaught_Standard", "eagle_Assault");
@@ -546,7 +534,6 @@ final class Checks {
         }
     }
 
-    // c234b16: Charge ignores decorative weapons when deciding whether weapons are in range
     static final class ChargeDecorative extends Check {
         ShipAPI ship, target;
         int decorative;
@@ -604,7 +591,6 @@ final class Checks {
         }
     }
 
-    // d6f6bce: AvoidPhase rejects phase ships, not all other ships
     static final class AvoidPhase extends Check {
         ShipAPI ship, phase, plain;
 
@@ -628,7 +614,6 @@ final class Checks {
         }
     }
 
-    // 83f3fca: AvoidShieldsFT fires at non-ship targets above its flux threshold
     static final class AvoidShieldsAtFluxThreshold extends Check {
         ShipAPI ship;
 
@@ -654,7 +639,6 @@ final class Checks {
         }
     }
 
-    // 0d2e04a: effective armor counts the 21 vanilla cells (9 full, 12 half)
     static final class ArmorEstimate extends Check {
         ShipAPI ship;
 

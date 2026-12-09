@@ -19,7 +19,6 @@ import java.util.regex.PatternSyntaxException
 
 // NOTE: Tag names should NOT exceed 13 characters to be able to cleanly fit on buttons!
 
-/** Which weapon groups a tag can be used with; the GUIs grey it out for other groups and combat skips it. */
 enum class TagRequirement { NONE, PD, AMMO }
 
 val holdRegex = Regex("Hold\\(Fl?u?x?>(\\d+)%\\)")
@@ -38,10 +37,6 @@ fun extractRegexThresholdAsPercentageString(regex: Regex, name: String): String 
     return "${(extractRegexThreshold(regex, name) * 100f).toInt()}%"
 }
 
-/**
- * A tag with a fixed name, such as PD. Each one is declared in [namedTags] once: its name, the Gunnery panel category it
- * is listed under, which weapon groups can use it, its tooltip and how to build it.
- */
 class NamedTag(
     val name: String,
     val category: TagCategory,
@@ -50,15 +45,9 @@ class NamedTag(
     private val describe: () -> String
 ) {
     fun create(weapon: WeaponAPI): WeaponAITagBase = build(weapon)
-    // built on each use, so it shows the current settings (hotkeys, thresholds) after a settings change
     fun tooltip(): String = describe()
 }
 
-/**
- * A tag whose name carries a percentage, such as Hold(Flx>50%). Each one is declared in [thresholdTags] once: how to
- * recognise it, the name it goes by in [tagIncompatibility] with the number left out, which weapon groups can use it,
- * how to build it and its tooltip. All of them are listed under [TagCategory.LIMITS].
- */
 class ThresholdTag(
     val pattern: Regex,
     val genericName: String,
@@ -230,11 +219,9 @@ val thresholdTags = listOf(
 
 fun thresholdTagOf(name: String): ThresholdTag? = thresholdTags.firstOrNull { it.matches(name) }
 
-/** Which weapon groups [tag] can be used with. Unknown tags have no requirement. */
 fun requirementOf(tag: String): TagRequirement =
     thresholdTagOf(tag)?.requirement ?: namedTagOf(tag)?.requirement ?: TagRequirement.NONE
 
-/** The Gunnery panel category [tag] is listed under. */
 fun categoryOf(tag: String): TagCategory =
     if (thresholdTagOf(tag) != null) TagCategory.LIMITS else namedTagOf(tag)?.category ?: TagCategory.OTHER
 
@@ -270,7 +257,6 @@ fun createTag(name: String, weapon: WeaponAPI): WeaponAITagBase? {
 
 fun tagNameToRegexName(tag: String): String = thresholdTagOf(tag)?.genericName ?: tag
 
-// Each conflict is declared once and applies both ways, so adding a tag before or after another gives the same result.
 private infix fun String.conflictsWith(others: List<String>): List<Pair<String, String>> = others.map { this to it }
 
 private fun exclusiveGroup(vararg tags: String): List<Pair<String, String>> =
@@ -288,7 +274,6 @@ private val tagConflicts: List<Pair<String, String>> =
     ("Opportunist" conflictsWith listOf("NoFighters", "PD(Flx>N%)", "CnsrvPDAmmo", "NoMissiles")) +
     ("PD(Flx>N%)" conflictsWith listOf("BigShips", "SmallShips"))
 
-/** For each tag (with thresholds replaced by N, see [tagNameToRegexName]), the tags it can't be combined with. */
 val tagIncompatibility: Map<String, List<String>> = (tagConflicts + tagConflicts.map { (a, b) -> b to a })
     .groupBy({ it.first }, { it.second }).mapValues { (_, others) -> others.distinct() }
 
@@ -307,11 +292,6 @@ fun isIncompatibleWithExistingTags(tag: String, existingTags: List<String>): Tag
     return TagIncompatability(false, null)
 }
 
-/**
- * [storedTags] with [tag] added. Stored tags the group's weapons can't use stay stored but hidden, so the conflict check
- * never sees them; any of those that conflict with [tag] are dropped, or they would apply alongside it once the weapons
- * can use them again.
- */
 fun withTagAdded(groupIndex: Int, variant: ShipVariantAPI, storedTags: List<String>, tag: String): List<String> {
     val hiddenConflicts = storedTags.filter {
         shouldTagBeDisabled(groupIndex, variant, it) && isIncompatibleWithExistingTags(tag, listOf(it)).isIncompatible
@@ -334,7 +314,6 @@ fun applySuggestedModes(
     val groups = variant.weaponGroups
 
     groups.forEachIndexed { index, group ->
-        // keyed by the same variant the groups come from, which in the weapon groups dialog is its working copy
         if(allowOverriding || loadPersistentTags(id, ship, index, storageIndex, variant).isEmpty()){
             val weaponID = group.slots?.firstOrNull()?.let { variant.getWeaponId(it) } ?: ""
             persistTags(id, ship, index, storageIndex, getSuggestedModesForWeaponId(weaponID), variant)
@@ -342,7 +321,6 @@ fun applySuggestedModes(
     }
 }
 
-// Compiled suggested-tag keys. Null for keys that aren't valid patterns, such as weapon ids with brackets in them.
 private val weaponKeyPatterns = HashMap<String, Regex?>()
 
 private fun weaponKeyPattern(key: String): Regex? = weaponKeyPatterns.getOrPut(key) {
@@ -353,10 +331,8 @@ private fun weaponKeyPattern(key: String): Regex? = weaponKeyPatterns.getOrPut(k
     }
 }
 
-/** Whether a weapon id is listed under a key that is either the id itself or a pattern; a key that isn't a valid pattern only matches its exact id. */
 fun weaponIdMatchesKey(key: String, weaponId: String): Boolean = key == weaponId || weaponKeyPattern(key)?.matches(weaponId) == true
 
-/** Suggested tags for a weapon: those listed under its exact id, else under the first key that matches it as a pattern. */
 fun getSuggestedModesForWeaponId(weaponID: String) : List<String>{
     val suggestions = Settings.getCurrentSuggestedTags()
     suggestions[weaponID]?.let { return it }

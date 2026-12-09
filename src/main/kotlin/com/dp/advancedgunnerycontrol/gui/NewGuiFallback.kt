@@ -24,10 +24,6 @@ object NewGuiFallback {
 
     private val brokenFeatures = mutableSetOf<String>()
 
-    /**
-     * Runs a part of the new UI that the rest can do without, such as the ship preview. If it fails, it is logged once
-     * and switched off for the session, while the rest of the new UI keeps working.
-     */
     fun <T : Any> optional(feature: String, block: () -> T?): T? {
         if (feature in brokenFeatures) return null
         return try {

@@ -5,7 +5,6 @@ import com.dp.advancedgunnerycontrol.typesandvalues.Values
 import org.lazywizard.console.BaseCommand
 import org.lazywizard.console.Console
 
-/** The words of a console command's arguments. Repeated or leading spaces don't produce empty words. */
 private fun splitArgs(args: String): List<String> = args.split(" ").filter { it.isNotBlank() }
 
 class AGCHotloadTags : BaseCommand {
@@ -36,7 +35,6 @@ fun parseArgs(args: String): Pair<String, Int>{
         Console.showMessage("Second argument must be an Integer between 0 and ${Settings.maxLoadouts() - 1}. Using current loadout instead")
         loadout = Values.storageIndex
     }
-    // without a file, use the loadout's own "share tags between campaigns" file
     return Pair(file ?: sharedWeaponCompGlobalTagsFile(loadout), loadout)
 }
 

@@ -68,7 +68,6 @@ fun reloadShips(storageIndex: Int, ships: List<ShipAPI?>?) {
     ships?.filter { it?.owner == 0 && !it.isFighter }?.filterNotNull().let { relevantShips ->
         relevantShips?.forEach { ship ->
             if(Settings.autoApplySuggestedTags){
-                // Under the same id and variant that loadTags reads, so modules of big ships get their own suggestions.
                 ship.fleetMember?.let { applySuggestedModes(it, storageIndex, false, generateUniversalFleetMemberId(ship), ship.variant) }
             }
             for (i in 0 until ship.weaponGroupsCopy.size) {
@@ -86,7 +85,6 @@ fun reloadShips(storageIndex: Int, ships: List<ShipAPI?>?) {
 fun persistTemporaryShipData(storageIndex: Int, ships: List<ShipAPI?>?) {
     ships?.filter { it?.owner == 0 && !it.isFighter }?.filterNotNull().let {
         it?.forEach { ship ->
-            // The same id that loadTags and loadShipModes read, which differs from ship.id for station modules.
             val shipId = generateUniversalFleetMemberId(ship)
             val member = ship.fleetMember ?: return@forEach
             for (i in 0 until ship.weaponGroupsCopy.size) {
@@ -161,10 +159,6 @@ fun generateUniversalFleetMemberId(ship: FleetMemberAPI): String{
     } ?: ship.id
 }
 
-/**
- * Saves a group's tags. [variant] is the one whose weapons define the group in the weapon composition storage modes;
- * pass the working variant when it can differ from the fleet member's saved one, as in the refit weapon groups dialog.
- */
 fun persistTags(shipId: String, member: FleetMemberAPI, groupIndex: Int, loadoutIndex: Int, tags: List<String>, variant: ShipVariantAPI? = member.variant) {
     if (shipId == "") return
     when(Settings.tagStorageMode){
@@ -218,7 +212,6 @@ fun saveTagsInShip(ship: ShipAPI, groupIndex: Int, tags: List<String>, storageIn
 }
 
 
-/** Loads a group's tags. See [persistTags] for [variant]. */
 fun loadPersistentTags(universalShipId: String, ship: FleetMemberAPI, groupIndex: Int, loadoutIndex: Int, variant: ShipVariantAPI? = ship.variant): List<String> {
     if(universalShipId == "") return emptyList()
     return when(Settings.tagStorageMode){
@@ -244,10 +237,6 @@ fun loadPersistentTagsByWeaponCompositionGlobal(member: FleetMemberAPI, universa
     )
 }
 
-/**
- * The file that "share tags between campaigns" uses for a loadout. Loadout 0 keeps the original file name, so tags
- * shared by older versions still load into the first loadout.
- */
 fun sharedWeaponCompGlobalTagsFile(loadoutIndex: Int): String =
     if (loadoutIndex == 0) Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME
     else Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME.removeSuffix(".json") + "_loadout${loadoutIndex + 1}.json"
@@ -264,7 +253,6 @@ fun backupWeaponCompGlobalTagsToFile(file: String = Values.WEAPON_COMP_GLOBAL_TA
     saveJsonMapAsFile(file, Settings.tagStorageByWeaponComposition[loadoutIndex].modesByShip[WEAPON_COMP_GLOBAL_KEY] ?: emptyMap())
 }
 
-/** Returns false, changing nothing, if the file can't be parsed. */
 fun restoreWeaponCompGlobalTagsFromFile(file: String = Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME, loadoutIndex: Int = Values.storageIndex, override: Boolean = false): Boolean{
     val data = readJsonMapFromFile(file) ?: return false
     if(override){
@@ -283,7 +271,6 @@ fun getWeaponGroupIndex(weapon: WeaponAPI): Int {
     return weapon.ship.weaponGroupsCopy.indexOf(weapon.ship.getWeaponGroupFor(weapon))
 }
 
-/** Returns the tags changed in this combat for the group, or null if the group has not been changed. */
 fun loadTagsFromShip(ship: ShipAPI, groupIndex: Int, storageIndex: Int): List<String>? =
     inShipTags.get(ship, storageIndex)?.get(groupIndex)
 

@@ -19,8 +19,6 @@ class GUIAttributes {
     var customPanel: CustomPanelAPI? = null
     var tagView = TagListView()
 
-    // Set by the refit Gunnery panel, which shows its own loadout and the weapon groups dialog's working copy of [ship].
-    // Actions use these instead of AGCGUI.storageIndex and the fleet member's saved variant and id when set.
     var loadoutIndex: (() -> Int)? = null
     var shipVariant: ShipVariantAPI? = null
     var shipId: String? = null

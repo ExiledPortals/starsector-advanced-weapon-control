@@ -25,14 +25,9 @@ class PrioritizeDense(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
         return 1f / (density * density)
     }
 
-    /**
-     * Ships (fighters included) and missiles near the point. Bullets and other projectiles aren't targets. The engine's
-     * collision grids only hand out what is in nearby cells, where scanning every entity in combat per candidate, per
-     * weapon, every frame was slow in big battles.
-     */
     private fun targetsNear(point: Vector2f): Collection<CombatEntityAPI> {
         val engine = Global.getCombatEngine() ?: return emptyList()
-        val found = LinkedHashSet<CombatEntityAPI>() // a big ship can sit in several cells
+        val found = LinkedHashSet<CombatEntityAPI>()
         fun collect(grid: CollisionGridAPI?, accept: (Any?) -> Boolean) {
             val iterator = grid?.getCheckIterator(point, DENSITY_RADIUS * 2f, DENSITY_RADIUS * 2f) ?: return
             while (iterator.hasNext()) {

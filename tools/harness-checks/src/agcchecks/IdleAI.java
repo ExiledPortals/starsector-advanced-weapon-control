@@ -4,7 +4,6 @@ import com.fs.starfarer.api.combat.ShipAIConfig;
 import com.fs.starfarer.api.combat.ShipAIPlugin;
 import com.fs.starfarer.api.combat.ShipwideAIFlags;
 
-/** A ship AI that gives no commands, so a test controls exactly what the ship does. */
 public class IdleAI implements ShipAIPlugin {
     private final ShipwideAIFlags flags = new ShipwideAIFlags();
     private final ShipAIConfig config = new ShipAIConfig();

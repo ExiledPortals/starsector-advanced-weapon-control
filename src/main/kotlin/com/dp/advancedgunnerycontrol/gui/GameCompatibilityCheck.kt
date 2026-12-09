@@ -36,7 +36,6 @@ private fun findMissingGameClasses(): String? {
 }
 
 object GameCompatibilityCheck {
-    /** False once the startup check found game classes the new UI needs missing; the old UI is used from the start. */
     var isNewUiSupported = true
         private set
 
@@ -50,7 +49,6 @@ object GameCompatibilityCheck {
         }
     }
 
-    // Runs at application load, so nothing may escape: reflection can also throw checked exceptions.
     private fun findProblem(check: CompatibilityCheck): String? {
         return try {
             check.findProblem()

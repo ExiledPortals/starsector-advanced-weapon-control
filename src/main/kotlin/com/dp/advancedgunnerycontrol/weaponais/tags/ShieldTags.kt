@@ -8,14 +8,6 @@ import com.fs.starfarer.api.combat.CombatEntityAPI
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.WeaponAPI
 
-/**
- * The shared logic of the AvoidShields and TargetShields tags and their variants.
- *
- * The shield factor estimates how much of a shot would hit shields. Avoiding tags want it below [shieldThreshold],
- * targeting tags above it. With a [fluxThreshold] (the FT variants), any target is fine while the ship's flux is at or
- * below it. Only ships are judged: avoiding tags fire freely at missiles, targeting tags hold fire at them. Fighters
- * pass when the ignore-fighter-shields setting is on.
- */
 abstract class ShieldTagBase(
     weapon: WeaponAPI,
     private val avoidShields: Boolean,
@@ -48,22 +40,20 @@ abstract class ShieldTagBase(
     override fun isBaseAiOverridable(): Boolean = true
 }
 
-/** AvoidShields, and AvdShields+ with a lower threshold. */
 class AvoidShieldsTag(weapon: WeaponAPI, threshold: Float = Settings.avoidShieldsThreshold()) :
     ShieldTagBase(weapon, avoidShields = true, shieldThreshold = threshold)
 
-/** TargetShields, and TgtShields+ with a lower threshold. */
 class TargetShieldsTag(weapon: WeaponAPI, threshold: Float = Settings.targetShieldsThreshold()) :
     ShieldTagBase(weapon, avoidShields = false, shieldThreshold = threshold)
 
-/** AvdShieldsFT: any target while flux is low, otherwise as AvoidShields. */
+// Allows targeting of anything when flux < fluxThreshold, otherwise avoids shields. Always prioritises by target shield factor
 class AvoidShieldsAtFTTag(
     weapon: WeaponAPI,
     shieldThreshold: Float = Settings.avoidShieldsThreshold(),
     fluxThreshold: Float = Settings.avoidShieldsAtFT()
 ) : ShieldTagBase(weapon, avoidShields = true, shieldThreshold = shieldThreshold, fluxThreshold = fluxThreshold)
 
-/** TgtShieldsFT: any target while flux is low, otherwise as TargetShields. */
+// Allows targeting of anything when flux < fluxThreshold, otherwise target shields. Always prioritises by target shield factor
 class TargetShieldsAtFTTag(
     weapon: WeaponAPI,
     shieldThreshold: Float = Settings.targetShieldsThreshold(),

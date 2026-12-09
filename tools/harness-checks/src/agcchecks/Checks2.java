@@ -22,7 +22,6 @@ import static agcchecks.Checks.TEST_HULL;
 import static agcchecks.Checks.f;
 import static agcchecks.Checks.firstWeapon;
 
-/** Checks for the second batch of combat fixes. */
 final class Checks2 {
 
     static List<Check> all() {
@@ -30,7 +29,6 @@ final class Checks2 {
                 new PrioDense(), new Incompatibility());
     }
 
-    // 3490634: nothing behind the weapon is in its cone
     static final class ConeBehind extends Check {
         ConeBehind() { super("cone-behind-weapon", 5f); }
 
@@ -45,7 +43,6 @@ final class Checks2 {
         }
     }
 
-    // f8fa272: shield cover is judged from the direction to the target, not where the weapon points
     static final class ShieldAngle extends Check {
         ShipAPI ship, target;
         WeaponAPI weapon;
@@ -71,7 +68,6 @@ final class Checks2 {
                 stage = 1;
             }
             if (stage >= 1) {
-                // the weapon points well away from the target the whole time
                 weapon.setCurrAngle(VectorUtils.getAngle(ship.getLocation(), target.getLocation()) + 90f);
             }
             if (stage == 1) {
@@ -94,7 +90,6 @@ final class Checks2 {
         }
     }
 
-    // BigShips keeps only vanilla's cruiser/capital picks, SmallShips only frigates (README: custom AI on destroyers)
     static final class BigSmallDestroyers extends Check {
         ShipAPI ship, frigate, destroyer, cruiser;
 
@@ -122,7 +117,6 @@ final class Checks2 {
         }
     }
 
-    // 1b9fda1: the LowRoF delay runs while the fire check isn't called
     static final class LowRofTimer extends Check {
         ShipAPI ship;
         WeaponAPI weapon;
@@ -174,7 +168,6 @@ final class Checks2 {
         }
     }
 
-    // cd71966: FarAway runs (the fallback for ships without a fleet member can't be reached with spawned ships)
     static final class FarAwayRuns extends Check {
         ShipAPI ship;
         final List<ShipAPI> enemies = new ArrayList<>();
@@ -210,7 +203,6 @@ final class Checks2 {
         }
     }
 
-    // 90390be: PrioDense prefers clusters and ignores bullets
     static final class PrioDense extends Check {
         ShipAPI ship, lone;
         final List<ShipAPI> cluster = new ArrayList<>();
@@ -224,7 +216,6 @@ final class Checks2 {
                 ship.setShipAI(new IdleAI());
                 clusterPoint = offset(ship.getLocation(), 120f, 900f);
                 lonePoint = offset(ship.getLocation(), 60f, 900f);
-                // PrioDense counts what is inside the firing cone, so the cluster lines up along the line of fire
                 for (float distance : new float[]{900f, 700f, 1100f}) {
                     ShipAPI kite = spawn(TARGET_HULL, 1, offset(ship.getLocation(), 120f, distance), 270f);
                     kite.setShipAI(new IdleAI());
@@ -232,7 +223,6 @@ final class Checks2 {
                 }
                 lone = spawn(TARGET_HULL, 1, lonePoint, 270f);
                 lone.setShipAI(new IdleAI());
-                // the targets' own autofire would put missiles in flight that count as targets too
                 for (ShipAPI s : cluster) for (WeaponAPI w : s.getAllWeapons()) w.disable(true);
                 for (WeaponAPI w : lone.getAllWeapons()) w.disable(true);
                 return null;
@@ -267,7 +257,6 @@ final class Checks2 {
         return text.toString();
     }
 
-    // 0f3b727: CnsrvPDAmmo and Opportunist refuse each other in both orders
     static final class Incompatibility extends Check {
         Incompatibility() { super("cnsrvpdammo-opportunist", 5f); }
 

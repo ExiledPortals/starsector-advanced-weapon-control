@@ -35,7 +35,6 @@ import static agcchecks.Checks.TEST_HULL;
 import static agcchecks.Checks.f;
 import static agcchecks.Checks.firstWeapon;
 
-/** Checks for the third batch of fixes: enemy-side targeting, storage and suggested tags. */
 final class Checks3 {
 
     static List<Check> all() {
@@ -44,7 +43,6 @@ final class Checks3 {
                 new TagRegistry(), new ReflectionCache());
     }
 
-    // 090c2f2: an enemy ship's custom AI shoots at the player's side, not at its own
     static final class EnemySide extends Check {
         ShipAPI shooter, ally, foe;
         WeaponAPI weapon;
@@ -115,7 +113,6 @@ final class Checks3 {
         }
     }
 
-    // 6c67d28: the zero-vector fallback is a unit vector
     static final class ZeroVector extends Check {
         ZeroVector() { super("zero-vector", 5f); }
 
@@ -128,7 +125,6 @@ final class Checks3 {
         }
     }
 
-    // c494de0: suggested-tag keys that aren't valid patterns match their exact id and don't throw
     static final class SuggestedTagPatterns extends Check {
         Map<String, List<String>> saved;
 
@@ -153,7 +149,6 @@ final class Checks3 {
         }
     }
 
-    // c8ef019: tags the group's weapons can't use stay stored, hidden from the Gunnery panel
     static final class UnusableTagsKept extends Check {
         FleetMemberAPI member;
         String shipId;
@@ -193,7 +188,6 @@ final class Checks3 {
         }
     }
 
-    // caddf56: every loadout has its own shared-tags file, loadout 1 keeps the old name
     static final class SharedTagFiles extends Check {
         SharedTagFiles() { super("shared-tag-files", 5f); }
 
@@ -206,7 +200,6 @@ final class Checks3 {
         }
     }
 
-    // adding a tag drops hidden stored tags that conflict with it, and keeps hidden ones that don't
     static final class HiddenConflictDropped extends Check {
         FleetMemberAPI member;
         String shipId;
@@ -245,7 +238,6 @@ final class Checks3 {
         }
     }
 
-    // Settings.editme hotkeys: characters and key names work, punctuation too, unreadable keys keep the default
     static final class HotkeyCharacters extends Check {
         HotkeyCharacters() { super("hotkey-characters", 5f); }
 
@@ -275,7 +267,6 @@ final class Checks3 {
         }
     }
 
-    // console backup/restore without a file use the chosen loadout's own shared file
     static final class ConsoleDefaultFile extends Check {
         int savedIndex;
 
@@ -299,7 +290,6 @@ final class Checks3 {
         }
     }
 
-    // 0d364c9: every declared tag builds and has a tooltip; categories and requirements are as they were
     static final class TagRegistry extends Check {
         TagRegistry() { super("tag-registry", 5f); }
 
@@ -346,7 +336,6 @@ final class Checks3 {
         }
     }
 
-    // bcde773: cached reflection gives the same answers as direct calls, and repeated lookups reuse the cache
     static final class ReflectionCache extends Check {
         ReflectionCache() { super("reflection-cache", 5f); }
 

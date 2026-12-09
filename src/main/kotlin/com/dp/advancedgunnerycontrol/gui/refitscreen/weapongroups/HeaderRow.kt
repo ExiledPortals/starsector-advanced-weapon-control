@@ -11,7 +11,6 @@ fun GunneryCanvas.addHeaderRow(context: GunneryContext, x: Float, y: Float, widt
     return addActionRow(context, x, tabsBottom + ROW_GAP, width) + ROW_GAP
 }
 
-/** One tab per loadout, wrapping onto more rows when they don't fit. Returns the bottom of the last row. */
 private fun GunneryCanvas.addLoadoutTabs(context: GunneryContext, x: Float, y: Float, width: Float): Float {
     addLabel("Loadout", x, y, LOADOUT_LABEL_WIDTH)
     val grid = ChipGrid(x + LOADOUT_LABEL_WIDTH, y, width - LOADOUT_LABEL_WIDTH, LOADOUT_TAB_WIDTH)

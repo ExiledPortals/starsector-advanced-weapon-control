@@ -174,7 +174,6 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
         deployedShips?.let { fleetShips ->
             if (fleetShips.isEmpty()) return
             val deployedIds = fleetShips.toSet()
-            // Station modules come along with their parent, so they count as deployed when their parent is.
             val ships = engine.ships.filterNotNull().filter { ship ->
                 ship.owner == 0 && (ship.fleetMemberId in deployedIds || ship.parentStation?.fleetMemberId in deployedIds)
             }

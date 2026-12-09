@@ -78,10 +78,6 @@ open class Setting<T>(protected val key: String, private val defaultValue: T, pr
     }
 }
 
-/**
- * A key code. Luna stores it as a number; settings.editme gives a character such as "j" (or a LWJGL key name such as "F5").
- * A key that can't be read keeps the default rather than turning the hotkey off.
- */
 class HotkeySetting(key: String, defaultValue: Int) : Setting<Int>(key, defaultValue) {
     override fun loadImpl(json: JSONObject): Int? {
         return when (val raw = json.get(key)) {
@@ -92,7 +88,6 @@ class HotkeySetting(key: String, defaultValue: Int) : Setting<Int>(key, defaultV
     }
 
     private fun keyIndexOf(text: String): Int {
-        // LWJGL knows punctuation keys only by name (COMMA, not ",")
         val name = PUNCTUATION_KEY_NAMES[text] ?: text.uppercase()
         return Keyboard.getKeyIndex(name)
     }

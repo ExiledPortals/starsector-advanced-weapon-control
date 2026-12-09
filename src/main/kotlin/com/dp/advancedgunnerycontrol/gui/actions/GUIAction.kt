@@ -51,19 +51,12 @@ abstract class GUIAction(protected var attributes: GUIAttributes) {
     protected val currentLoadout: Int
         get() = attributes.loadoutIndex?.invoke() ?: AGCGUI.storageIndex
 
-    /**
-     * Whether [ship] stands for what the GUI shows, so its id and variant are the GUI's. When the GUI shows a module of
-     * a big ship, [attributes] holds the parent's fleet member with the module's id; an action on the whole fleet then
-     * treats the parent as itself, as it always did, rather than acting on the module in its place.
-     */
     private fun isShownShip(ship: FleetMemberAPI): Boolean =
         ship == attributes.ship && (attributes.shipId == null || attributes.shipId == ship.id || !isWholeFleetKeyHeld())
 
-    /** The storage id of [ship]; for the ship the GUI shows, the one the GUI gave. */
     protected fun idOf(ship: FleetMemberAPI): String =
         attributes.shipId.takeIf { isShownShip(ship) } ?: ship.id
 
-    /** The variant whose weapon groups count for [ship]; for the ship the GUI shows, the one the GUI is editing. */
     protected fun variantOf(ship: FleetMemberAPI): ShipVariantAPI? =
         attributes.shipVariant.takeIf { isShownShip(ship) } ?: ship.variant
 

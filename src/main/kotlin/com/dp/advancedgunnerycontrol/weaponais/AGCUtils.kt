@@ -38,7 +38,6 @@ fun WeaponAPI.getMaxSpreadForNextBurst(): Float{
     return min(spec.maxSpread * mrm, currSpread + (spec.burstSize - 1).toFloat() * spec.spreadBuildup * rbm)
 }
 
-/** Scales this vector to length 1. A zero vector, which has no direction, becomes (1, 0) instead of throwing. */
 fun Vector2f.normaliseNoThrow(): Vector2f{
     if (x == 0f && y == 0f) {
         x = 1f
@@ -121,8 +120,6 @@ class PolarEntityInWeaponCone(weaponLoc: Vector2f, aimPoint: Vector2f, spreadDeg
             val dist = (weaponLoc - targetLoc).length() + 0.01f
             val targetFacing = (targetLoc - weaponLoc).times_(1f / dist)
             val weaponFacing = (aimPoint - weaponLoc).normaliseNoThrow()
-            // The offset below is the sine of the angle, which is the same in front of and behind the weapon. Something
-            // behind the weapon is never in the cone, unless it is so close that it surrounds the weapon.
             if (targetFacing * weaponFacing < 0f && dist > radius) return Segment(dist, Pair(0f, 0f))
             val width = radius / dist
             val xDir = Vector2f(weaponFacing.y, -weaponFacing.x) // arbitrary direction orthogonal to weapon facing
@@ -228,14 +225,11 @@ fun bigness(ship: ShipAPI): Float {
     }
 }
 
-/** The owner of neutral entities: derelicts, wrecks, asteroids. Owner 0 is the player's side, 1 the enemy's. */
 const val NEUTRAL_OWNER = 100
 
-/** True if [other] fights on the opposing side of [self]. Works for either side, unlike a fixed check for owner 1. */
 fun isEnemyOf(self: CombatEntityAPI, other: CombatEntityAPI): Boolean =
     other.owner != self.owner && other.owner != NEUTRAL_OWNER && self.owner != NEUTRAL_OWNER
 
-/** True if [shooter] should treat [entity] as a target. Hulks with the vast bulk hull mod are never targets. */
 fun isHostile(entity: CombatEntityAPI, shooter: ShipAPI): Boolean {
     if((entity as? ShipAPI)?.variant?.hasHullMod(HullMods.VASTBULK) == true) return false
     return isEnemyOf(shooter, entity)
@@ -304,8 +298,7 @@ fun computeShieldFacingFactor(tgtShip: CombatEntityAPI, weapon: WeaponAPI, ttt: 
         return 0.9f // Turned off omni shields means we don't know shit
     }
     val sCov = 0.5f * min(shield.arc, shield.activeArc + (ttt / shield.unfoldTime) * shield.arc)
-    // the direction a shot at this target travels, not where the weapon happens to point while it weighs candidates
-    val shotAngle = VectorUtils.getAngle(weapon.location, tgtShip.location) // 0 to 360, like shield.facing
+    val shotAngle = VectorUtils.getAngle(weapon.location, tgtShip.location)
     val flankingAngle = abs(180f - abs(shotAngle - shield.facing))
     return 1.0f - min(
         1.0f,
@@ -323,7 +316,6 @@ fun computeRemainingChargeUpTime(weapon: WeaponAPI): Float {
     return max(weapon.spec.chargeTime, weapon.spec.beamChargeupTime) * (1f - weapon.chargeLevel)
 }
 
-/** The armor left in all cells of the grid together (not the average per cell). */
 fun getTotalArmor(armor: ArmorGridAPI): Float {
     val horizontalCells = armor.leftOf + armor.rightOf
     val verticalCells = armor.above + armor.below
@@ -347,7 +339,6 @@ fun computeWeaponEffectivenessVsArmor(weapon: WeaponAPI, armor: Float): Float {
     return effectiveDmg / (effectiveDmg + armor)
 }
 
-/** The armor all cells of the grid together hold when undamaged. */
 fun getMaxTotalArmor(armor: ArmorGridAPI): Float {
     val horizontalCells = armor.leftOf + armor.rightOf
     val verticalCells = armor.above + armor.below
@@ -382,7 +373,7 @@ fun computeEffectiveArmorAroundIndex(armor: ArmorGridAPI, x: Int, y: Int) : Floa
         val distance = (abs(x - x2) * abs(x - x2)) + (abs(y - y2) * abs(y - y2))
         return when{
             distance <= 2 -> a
-            distance <= 5 -> 0.5f * a // like vanilla: the 5x5 block without its corners, outer ring at half weight
+            distance <= 5 -> 0.5f * a
             else -> 0f
         }
     }
@@ -434,10 +425,6 @@ internal infix fun Vector2f.times_(d: Float): Vector2f {
     return Vector2f(d * x, d * y)
 }
 
-/**
- * The ship's deployment point cost. Ships spawned by scripts and station modules can have no fleet member, so the
- * hull's base cost stands in for them.
- */
 fun ShipAPI.deploymentPoints(): Float = fleetMember?.deploymentPointsCost ?: hullSpec?.suppliesToRecover ?: 0f
 
 fun ShipAPI.determineUniversalShipTarget(): ShipAPI?{

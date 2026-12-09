@@ -1,20 +1,6 @@
-<#
-.SYNOPSIS
-  Builds the AGC Harness Checks test mod and installs it into a Starsector install's mods folder.
-
-.DESCRIPTION
-  Compiles src/ against the game, LazyLib and the AGC jar, packs jars/agc-harness-checks.jar and copies mod/ plus the
-  jar to <GameDir>\mods\AGCHarnessChecks. The mod still has to be enabled in enabled_mods.json, and AGC itself has to
-  be installed in the same mods folder.
-
-.EXAMPLE
-  .\tools\harness-checks\build.ps1 -GameDir E:\Dev\Starsector-0.98.5a-RC9
-#>
 param(
     [Parameter(Mandatory = $true)][string]$GameDir,
-    # The AGC jar to compile against. Defaults to the newest jar under jars/agc in this repo.
     [string]$AgcJar,
-    # Where LazyLib is installed. Defaults to <GameDir>\mods\LazyLib.
     [string]$LazyLibDir,
     [string]$JavaHome = 'C:\Program Files\Java\jdk-17'
 )

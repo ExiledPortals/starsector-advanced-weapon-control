@@ -10,7 +10,6 @@ fun backupSuggestedTagsToJson(){
     saveJsonMapAsFile(Values.CUSTOM_SUGGESTED_TAG_JSON_FILE_NAME, Settings.getCurrentSuggestedTags())
 }
 
-/** Loads the backup over the current suggested tags: weapons in the file take its tags, all others keep theirs. */
 fun restoreSuggestedTagsFromJson(){
     val restored = readJsonMapFromFile(Values.CUSTOM_SUGGESTED_TAG_JSON_FILE_NAME)
     if (restored.isNullOrEmpty()) return
