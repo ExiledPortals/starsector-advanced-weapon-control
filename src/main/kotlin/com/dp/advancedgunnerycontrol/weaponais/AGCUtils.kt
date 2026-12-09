@@ -299,12 +299,21 @@ fun computeShieldFacingFactor(tgtShip: CombatEntityAPI, weapon: WeaponAPI, ttt: 
         return 0.9f // Turned off omni shields means we don't know shit
     }
     val sCov = 0.5f * min(shield.arc, shield.activeArc + (ttt / shield.unfoldTime) * shield.arc)
-    val shotAngle = VectorUtils.getAngle(weapon.location, tgtShip.location)
-    val flankingAngle = abs(180f - abs(shotAngle - shield.facing))
+    val shotAngle = VectorUtils.getAngle(weapon.location, shield.location)
+    val flankingAngle = abs(180f - abs(shotAngle - shield.facing)) - computeShieldTurnDuring(tgtShip, shield, ttt)
     return 1.0f - min(
         1.0f,
         max(0.01f, (flankingAngle - sCov) / 15.0f)
     ) // missing the shields by 15° or more means bypassing shot
+}
+
+private const val OMNI_SHIELD_TURN_SCALE = 100.0
+
+private fun computeShieldTurnDuring(tgtShip: CombatEntityAPI, shield: ShieldAPI, ttt: Float): Float {
+    if (shield.type != ShieldAPI.ShieldType.OMNI) return 0f
+    val turnRateMult = (tgtShip as? ShipAPI)?.mutableStats?.shieldTurnRateMult?.modifiedValue ?: 1f
+    val degreesPerSecond = Math.toDegrees(OMNI_SHIELD_TURN_SCALE * turnRateMult / max(shield.radius, 1f)).toFloat()
+    return degreesPerSecond * ttt
 }
 
 fun computeTimeToTravel(weapon: WeaponAPI, tgt: Vector2f, leadingFactor: Float = 1f): Float {
