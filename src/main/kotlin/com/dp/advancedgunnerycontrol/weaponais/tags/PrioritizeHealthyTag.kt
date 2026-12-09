@@ -3,10 +3,8 @@ package com.dp.advancedgunnerycontrol.weaponais.tags
 import com.dp.advancedgunnerycontrol.weaponais.FiringSolution
 import com.fs.starfarer.api.combat.WeaponAPI
 
-class PrioritizeHealthyTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
+class PrioritizeHealthyTag(weapon: WeaponAPI) : RankingTag(weapon) {
     override fun computeTargetPriorityModifier(solution: FiringSolution): Float {
         return 1f / (solution.target.hullLevel * solution.target.hullLevel + 0.0001f)
     }
-
-    override fun isBaseAiOverridable(): Boolean = false
 }

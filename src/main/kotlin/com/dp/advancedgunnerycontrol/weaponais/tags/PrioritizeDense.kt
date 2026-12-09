@@ -16,7 +16,7 @@ import kotlin.math.max
 
 private const val DENSITY_RADIUS = 500f
 
-class PrioritizeDense(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
+class PrioritizeDense(weapon: WeaponAPI) : RankingTag(weapon) {
     override fun computeTargetPriorityModifier(solution: FiringSolution): Float {
         val entities = targetsNear(solution.aimPoint).filter { isEnemyOf(weapon.ship, it) }
         val density = entities.map { entity ->
@@ -39,6 +39,4 @@ class PrioritizeDense(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
         collect(engine.missileGrid) { it is MissileAPI }
         return found
     }
-
-    override fun isBaseAiOverridable(): Boolean = true
 }

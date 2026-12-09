@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.weaponais.tags
 
+import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.weaponais.FiringSolution
 import com.dp.advancedgunnerycontrol.weaponais.hasPhaseCloak
 import com.dp.advancedgunnerycontrol.weaponais.isPD
@@ -10,6 +11,11 @@ import com.fs.starfarer.api.combat.WeaponAPI
 
 abstract class FilterTag(weapon: WeaponAPI, private val keeps: (CombatEntityAPI) -> Boolean) : WeaponAITagBase(weapon) {
     override fun isValidTarget(entity: CombatEntityAPI): Boolean = super.isValidTarget(entity) && keeps(entity)
+    override fun isBaseAiOverridable(): Boolean = true
+}
+
+abstract class RankingTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
+    override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = !Settings.enableCustomAI()
     override fun isBaseAiOverridable(): Boolean = true
 }
 
