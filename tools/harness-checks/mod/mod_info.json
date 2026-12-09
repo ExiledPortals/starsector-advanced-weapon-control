@@ -8,7 +8,7 @@
     "gameVersion": "0.98a",
     "jars": ["jars/agc-harness-checks.jar"],
     "dependencies": [
-        {"id": "advanced_gunnery_control_dbeaa06e", "name": "AdvancedGunneryControl"},
+        {"id": "advanced_gunnery_control_clanker_fork", "name": "AdvancedGunneryControl"},
         {"id": "lw_lazylib", "name": "LazyLib"}
     ]
 }

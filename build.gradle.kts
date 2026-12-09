@@ -6,13 +6,13 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 object Variables {
     // Note: On Linux, if you installed Starsector into ~/something, you have to write /home/<user>/ instead of ~/
     val starsectorDirectory = System.getenv("STARSECTOR_DIRECTORY") ?: "/home/jannes/games/starsector"
-    val modVersion = "1.21.8"
+    val modVersion = "1.22.0"
     val jarFileNameBase = "AdvancedGunneryControl-$modVersion"
     val jarFileName = "$jarFileNameBase.jar"
     val sourceJarFileName = "$jarFileNameBase-sources.jar"
     val javadocJarFileName = "$jarFileNameBase-javadoc.jar"
 
-    val modId = "advanced_gunnery_control_dbeaa06e"
+    val modId = "advanced_gunnery_control_clanker_fork"
     val modName = "AdvancedGunneryControl"
     val author = "DesperatePeter"
     const val description = "A mod that allows fine-tuning of autofire. Press J-key in combat or on the campaign map to access."
@@ -292,6 +292,9 @@ tasks {
                    |   # [WeaponComposition]: Tags are stored per ship by weapon composition. If you e.g. have a weapon group with railguns and light autocannons on a ship and refit it, such that the weapon group with those weapons gets a new index, you won't have to redo tags. On the other hand, if you e.g. remove the light autocannon, you will have to redo tags, since now the group will be composed of railguns rather than railguns and light autocannons.
                    |   # [WeaponCompositionGlobal]: The same as WeaponComposition, but tags are NOT stored per ship. So if you e.g. set a weapon group containing only PD Lasers to PD, it will affect all your ships that have a weapon group containing only PD Lasers. This storage mode takes the least amount of effort, but also offers the least flexibility."
                    |   ,"tagStorageMode" : "Index"
+                   |
+                   |   # Only with "WeaponCompositionGlobal": keep the tags in saves/common, so every campaign shares them
+                   |   ,"shareGlobalTags" : false
                    |  
                    |   #                                 #### CUSTOM AI ####
                    |   # If you set this to true, if the base AI would have weapons in weapon groups target something invalid for the selected tags,
@@ -372,7 +375,7 @@ tasks {
                    |   # Any positive or negative float possible, reasonable values: between 0.7 ~ 2.0 or so
                    |   # 1.0 means "fire if shot will land within 1.0*(targetHitbox+10)"
                    |   # (the +10 serves to compensate for very small targets such as missiles and fighters)
-                   |   ,"customAITriggerHappiness" : 1.0 # <---- EDIT HERE (maybe) ----
+                   |   ,"customAITriggerHappiness" : 1.1 # <---- EDIT HERE (maybe) ----
                    |   
                    |   # Set this to true if you want the custom AI to perform better :P
                    |   ,"customAIAlwaysUsesBestTargetLeading" : false # <---- EDIT HERE (maybe) ----
@@ -392,7 +395,7 @@ tasks {
                    |   
                    |   # Essentially the same as triggerHappiness, but used to prevent firing if ally would be hit
                    |   # 1.0 should be enough to not hit allies if they don't change their course, but it's nice to have a little buffer
-                   |   ,"customAIFriendlyFireCaution" : 1.25 # <---- EDIT HERE (maybe) ----                   
+                   |   ,"customAIFriendlyFireCaution" : 1.1 # <---- EDIT HERE (maybe) ----                   
                    | 
                    |   #                                 #### TAG CUSTOMIZATION ####
                    |   # NOTE: Unless stated otherwise, numbers in this section should be positive values between (exclusively) 0 and 1 and represent fractions (i.e. 0.01 to 0.99)
@@ -411,7 +414,7 @@ tasks {
                    |   
                    |   # Opportunist AND conserveAmmo tag: (shield thresholds for opportunist mode, depending on damage type)
                    |   ,"opportunist_kineticThreshold" : 0.5    # i.e. Attack if target flux < 50% (simplified, see above)
-                   |   ,"opportunist_HEThreshold" : 0.15        # i.e. Attack if target flux > 85% (simplified, see above)
+                   |   ,"opportunist_HEThreshold" : 0.2         # i.e. Attack if target flux > 80% (simplified, see above)
                    |   
                    |    # increasing this value will increase the likelihood of opportunist/conserveAmmo firing (positive non-zero number)
                    |    # Note: Relatively small changes to this value will have a considerable impact. So I'd recommend values between 0.9 and 1.2 or so
@@ -436,6 +439,9 @@ tasks {
                    |   
                    |   # If true, the BigShips/SmallShips tags will exclusively target Destroyers and bigger/smaller
                    |   ,"strictBigSmallShipMode" : false
+                   |
+                   |   # If true, the SpamSystem ship mode won't use the system again while it is active, so toggled systems stay on
+                   |   ,"spamSystemPreventsDeactivation" : true
                    |   
                    |   # When set to true, the mod will periodically (~1/s) check if the custom ship AI has been stripped
                    |   # from player-fleet ships. Stripping happens when transferring control or turning on/off autopilot
