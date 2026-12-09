@@ -2,7 +2,6 @@ package com.dp.advancedgunnerycontrol.weaponais.tags
 
 import com.dp.advancedgunnerycontrol.weaponais.FiringSolution
 import com.fs.starfarer.api.Global
-import com.fs.starfarer.api.combat.CombatEntityAPI
 import com.fs.starfarer.api.combat.WeaponAPI
 
 class ReduceRoFTag(weapon: WeaponAPI, factor: Float) : WeaponAITagBase(weapon) {
@@ -17,7 +16,7 @@ class ReduceRoFTag(weapon: WeaponAPI, factor: Float) : WeaponAITagBase(weapon) {
         if (weapon.isFiring) lastFiredAt = now
     }
 
-    override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = false
+    override fun rejectsEveryBaseAiPick(): Boolean = true
 
     override fun shouldFire(solution: FiringSolution): Boolean = !isWaiting()
 

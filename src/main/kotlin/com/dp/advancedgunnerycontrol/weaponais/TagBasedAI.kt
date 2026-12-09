@@ -43,6 +43,8 @@ class TagBasedAI(baseAI: AutofireAIPlugin, tags: MutableList<WeaponAITagBase> = 
         return entities.toSet().filter { entity -> tags.all { it.isValidTarget(entity) } }
     }
 
+    override fun isBaseAITargetAlwaysRejected(): Boolean = tags.any { it.rejectsEveryBaseAiPick() }
+
     override fun isBaseAITargetValid(ship: ShipAPI?, missile: MissileAPI?): Boolean {
         val tgt = ship as? CombatEntityAPI ?: missile as? CombatEntityAPI ?: return false
         return tags.all { it.isBaseAiValid(tgt) }

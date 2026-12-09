@@ -54,6 +54,8 @@ abstract class SpecificAIPluginBase(
      */
     protected abstract fun isBaseAIOverwritable(): Boolean
 
+    protected abstract fun isBaseAITargetAlwaysRejected(): Boolean
+
     /**
      * perform checks to see if this AI is compatible with the weapon
      * if this returns false, the base AI will be used instead
@@ -79,7 +81,7 @@ abstract class SpecificAIPluginBase(
     }
 
     protected fun advanceBaseAI(p0: Float): Boolean {
-        if (Settings.forceCustomAI() && isBaseAIOverwritable()) return false
+        if (isBaseAIOverwritable() && (Settings.forceCustomAI() || isBaseAITargetAlwaysRejected())) return false
         baseAI.advance(p0)
         val ship = baseAI.targetShip
         val missile = baseAI.targetMissile

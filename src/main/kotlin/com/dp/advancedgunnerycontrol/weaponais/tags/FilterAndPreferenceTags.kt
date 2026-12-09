@@ -17,7 +17,7 @@ abstract class FilterTag(weapon: WeaponAPI, private val keeps: (CombatEntityAPI)
 }
 
 abstract class RankingTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
-    override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = !Settings.enableCustomAI()
+    override fun rejectsEveryBaseAiPick(): Boolean = Settings.enableCustomAI()
     override fun isBaseAiOverridable(): Boolean = true
 }
 

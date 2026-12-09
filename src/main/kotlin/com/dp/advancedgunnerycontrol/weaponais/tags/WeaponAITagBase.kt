@@ -39,8 +39,10 @@ abstract class WeaponAITagBase(protected val weapon: WeaponAPI) {
     open fun avoidDebris(): Boolean = false
 
     open fun isBaseAiValid(entity: CombatEntityAPI): Boolean {
-        return isValidTarget(entity)
+        return !rejectsEveryBaseAiPick() && isValidTarget(entity)
     }
+
+    open fun rejectsEveryBaseAiPick(): Boolean = false
 
     open fun isValid(): Boolean {
         return !Settings.weaponBlacklist.contains(weapon.id)
