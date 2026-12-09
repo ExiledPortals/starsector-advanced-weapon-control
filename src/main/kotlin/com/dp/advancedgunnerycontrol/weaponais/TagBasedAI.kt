@@ -71,6 +71,11 @@ class TagBasedAI(baseAI: AutofireAIPlugin, tags: MutableList<WeaponAITagBase> = 
         tags.forEach { if (!it.advanceWhenTurnedOff) it.advance() }
     }
 
+    override fun forceOff() {
+        if (tags.any { it.keepsAutofireOn() }) WeaponAITagBase.forceAutofire(weapon)
+        super.forceOff()
+    }
+
     companion object {
         fun unregisterTagsForEveryFrameAdvance(tags: List<WeaponAITagBase>) {
             Global.getCombatEngine()?.let { engine ->

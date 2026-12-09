@@ -267,10 +267,6 @@ fun restoreWeaponCompGlobalTagsFromFile(file: String = Values.WEAPON_COMP_GLOBAL
     return true
 }
 
-fun getWeaponGroupIndex(weapon: WeaponAPI): Int {
-    return weapon.ship.weaponGroupsCopy.indexOf(weapon.ship.getWeaponGroupFor(weapon))
-}
-
 fun loadTagsFromShip(ship: ShipAPI, groupIndex: Int, storageIndex: Int): List<String>? =
     inShipTags.get(ship, storageIndex)?.get(groupIndex)
 

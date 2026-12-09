@@ -3,7 +3,6 @@ package com.dp.advancedgunnerycontrol.weaponais.shipais
 import com.dp.advancedgunnerycontrol.typesandvalues.Values
 import com.dp.advancedgunnerycontrol.typesandvalues.shouldNotOverrideShipAI
 import com.fs.starfarer.api.combat.*
-import org.lwjgl.util.vector.Vector2f
 
 
 open class CustomShipAI(
@@ -17,25 +16,6 @@ open class CustomShipAI(
             ShipCommand.ACCELERATE, ShipCommand.ACCELERATE_BACKWARDS, ShipCommand.DECELERATE,
             ShipCommand.TURN_LEFT, ShipCommand.TURN_RIGHT, ShipCommand.STRAFE_LEFT, ShipCommand.STRAFE_RIGHT
         )
-    }
-
-    private var fleetingCommands: MutableList<ShipCommandWrapper> = mutableListOf()
-    private var fleetingBlockCommands: MutableSet<ShipCommand> = mutableSetOf()
-
-    fun addFleetingCommand(cmd: ShipCommandWrapper) {
-        fleetingCommands.add(cmd)
-    }
-
-    fun addFleetingBlockCommand(cmd: ShipCommand){
-        fleetingBlockCommands.add(cmd)
-    }
-
-    fun containsFleetingCommand(cmd: ShipCommand, index: Int? = null, pos: Vector2f? = null): Boolean {
-        return fleetingCommands.any {
-            it.command == cmd
-                    && (index?.equals(it.index) ?: true)
-                    && (pos?.equals(it.position) ?: true)
-        }
     }
 
     private inline fun <T> asBaseAI(action: () -> T): T {
@@ -58,15 +38,13 @@ open class CustomShipAI(
         }
         advanceImpl(p0)
         asBaseAI { baseAI.advance(p0) }
+        commanders.forEach { it.afterBaseAIAdvance() }
     }
 
     protected fun advanceImpl(p0: Float) {
         val commandsByCommander = commanders.map { it.generateCommands() }
         val blocksByCommander = commanders.map { it.blockCommands() }
-        val sources = listOf(fleetingCommands.toList() to fleetingBlockCommands.toList()) +
-                commandsByCommander.zip(blocksByCommander)
-        fleetingCommands.clear()
-        fleetingBlockCommands.clear()
+        val sources = commandsByCommander.zip(blocksByCommander)
 
         val accepted = mutableListOf<ShipCommandWrapper>()
         val blockedMovement = mutableSetOf<ShipCommand>()

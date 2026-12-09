@@ -129,9 +129,8 @@ val namedTags: List<NamedTag> = listOf(
                 if (Settings.strictBigSmall()) " and won't target anything bigger than destroyers." else "."
     },
     tag("ForceAF", TagCategory.FIRE, build = { ForceAutofireTag(it) }) {
-        "Will force AI-controlled ships to set this group to autofire, like the ForceAF ship mode does to all groups." +
-                "\nNote: This will modify the ShipAI, as the Starsector API doesn't allow to directly set a weapon group to autofire." +
-                "\n      The ShipAI might still try to select this weapon group, but will be forced to deselect it again."
+        "Will force AI-controlled ships to keep this group on autofire, like the ForceAF ship mode does to all groups." +
+                "\nThe ShipAI can no longer turn this group off to manage its flux, so combine with Hold(Flx>N%) for weapons that use flux."
     },
     tag("AvoidPhased", TagCategory.PHASE, build = { AvoidPhaseTag(it) }) {
         "Weapon will ignore phase-ships, unless they are unable to avoid the shot by phasing (due to flux or cooldown)." +

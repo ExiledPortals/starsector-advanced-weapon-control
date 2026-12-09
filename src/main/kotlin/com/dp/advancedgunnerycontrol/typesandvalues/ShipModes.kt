@@ -108,11 +108,6 @@ fun hasCustomAI(ship: ShipAPI): Boolean {
     return (ship.customData[Values.CUSTOM_SHIP_DATA_SHIP_AI_KEY] as? WeakReference<*>)?.get() != null
 }
 
-fun getCustomShipAI(ship: ShipAPI): CustomShipAI? {
-    if (!hasCustomAI(ship)) return null
-    return ((ship.customData[Values.CUSTOM_SHIP_DATA_SHIP_AI_KEY] as? WeakReference<*>)?.get() as? CustomShipAI)
-}
-
 fun persistShipModes(shipId: String, loadoutIndex: Int, tags: List<String>) {
     if (shipId == "") return
     Settings.shipModeStorage[loadoutIndex].modesByShip[shipId] = mutableMapOf()

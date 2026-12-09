@@ -1,14 +1,8 @@
 package com.dp.advancedgunnerycontrol.weaponais.tags
 
 import com.dp.advancedgunnerycontrol.settings.Settings
-import com.dp.advancedgunnerycontrol.typesandvalues.assignShipModes
-import com.dp.advancedgunnerycontrol.typesandvalues.getCustomShipAI
-import com.dp.advancedgunnerycontrol.typesandvalues.hasCustomAI
 import com.dp.advancedgunnerycontrol.weaponais.FiringSolution
-import com.dp.advancedgunnerycontrol.weaponais.TagBasedAI
 import com.dp.advancedgunnerycontrol.weaponais.isPD
-import com.dp.advancedgunnerycontrol.weaponais.shipais.commandsThatBreakAutofire
-import com.dp.advancedgunnerycontrol.weaponais.shipais.ShipCommandWrapper
 import com.fs.starfarer.api.combat.*
 
 abstract class WeaponAITagBase(protected val weapon: WeaponAPI) {
@@ -58,37 +52,14 @@ abstract class WeaponAITagBase(protected val weapon: WeaponAPI) {
     // Note: if true, advance will be called every frame, even if the weapon group is not set to autofire!
     open val advanceWhenTurnedOff: Boolean = false
 
+    open fun keepsAutofireOn(): Boolean = false
+
     companion object {
-        fun forceAutofire(ship: ShipAPI, groupIndex: Int) {
-            if (ship.shipAI == null) return // mode is only applicable for AI-controlled ships
-            if (!hasCustomAI(ship)) {
-                assignShipModes(listOf(), ship, true)
-            }
-            val ai = getCustomShipAI(ship) ?: return
-            if (ship.weaponGroupsCopy?.getOrNull(groupIndex)?.isAutofiring == false) {
-                if (!ai.containsFleetingCommand(ShipCommand.TOGGLE_AUTOFIRE, groupIndex)) {
-                    ai.addFleetingCommand(ShipCommandWrapper(ShipCommand.TOGGLE_AUTOFIRE, null, groupIndex))
-                }
-            }
-            if (ship.selectedGroupAPI == ship.weaponGroupsCopy?.getOrNull(groupIndex)) {
-                if (!ai.containsFleetingCommand(ShipCommand.SELECT_GROUP)) {
-                    ai.addFleetingCommand(
-                        ShipCommandWrapper(
-                            ShipCommand.SELECT_GROUP,
-                            null,
-                            (ship.weaponGroupsCopy?.size ?: 0)
-                        )
-                    )
-                }
-            }
-            if(ship.weaponGroupsCopy.all { group ->
-                    group.aiPlugins.all { plugin ->
-                    (plugin as? TagBasedAI)?.tags?.any {
-                        it is ForceAutofireTag
-                    } == true
-                } }){
-                commandsThatBreakAutofire(ship).forEach { ai.addFleetingBlockCommand(it) }
-            }
+        fun forceAutofire(weapon: WeaponAPI) {
+            val ship = weapon.ship ?: return
+            if (ship.shipAI == null || ship.isHulk) return
+            val group = ship.getWeaponGroupFor(weapon) ?: return
+            if (!group.isAutofiring) group.toggleOn()
         }
     }
 }
