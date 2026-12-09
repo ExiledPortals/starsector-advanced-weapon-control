@@ -10,4 +10,11 @@ class ShieldsOffShipAI(ship: ShipAPI, private val fluxThreshold: Float) : ShipCo
         }
         return emptyList()
     }
+
+    override fun blockCommands(): List<ShipCommand> {
+        if (ship.shield?.isOff == true && ship.fluxLevel >= fluxThreshold) {
+            return listOf(ShipCommand.TOGGLE_SHIELD_OR_PHASE_CLOAK)
+        }
+        return emptyList()
+    }
 }
