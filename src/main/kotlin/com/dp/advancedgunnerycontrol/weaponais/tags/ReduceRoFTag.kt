@@ -7,7 +7,7 @@ import com.fs.starfarer.api.combat.WeaponAPI
 
 class ReduceRoFTag(weapon: WeaponAPI, factor: Float) : WeaponAITagBase(weapon) {
 
-    private val totalCooldown = weapon.cooldown * factor
+    private val extraDelay = weapon.cooldown * (factor - 1f)
     private var lastFiredAt = Float.NEGATIVE_INFINITY
 
     private val now: Float
@@ -27,6 +27,6 @@ class ReduceRoFTag(weapon: WeaponAPI, factor: Float) : WeaponAITagBase(weapon) {
 
     private fun isWaiting(): Boolean {
         if (weapon.isFiring) lastFiredAt = now
-        return now - lastFiredAt <= totalCooldown
+        return now - lastFiredAt <= extraDelay
     }
 }
