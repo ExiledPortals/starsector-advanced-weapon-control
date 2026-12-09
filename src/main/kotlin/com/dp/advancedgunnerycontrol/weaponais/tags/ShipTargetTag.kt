@@ -13,8 +13,6 @@ class ShipTargetTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
         return 100f
     }
 
-    override fun shouldFire(solution: FiringSolution): Boolean = entityMatchesShipTarget(solution.target)
-
     override fun isBaseAiOverridable(): Boolean = true
 
     private fun entityMatchesShipTarget(entity: CombatEntityAPI): Boolean {
