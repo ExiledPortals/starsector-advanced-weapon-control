@@ -117,8 +117,7 @@ val namedTags: List<NamedTag> = listOf(
         "Weapon will be much more hesitant to fire and won't target missiles or fighters. Use for e.g. limited ammo weapons."
     },
     tag("AvoidDebris", TagCategory.FIRE, build = { AvoidDebrisTag(it) }) {
-        "Weapon will not fire when the shot is blocked by debris/asteroids." +
-                "\nNote: This only affects the custom AI and the Opportunist mode already includes this option."
+        "Weapon will not fire when the shot is blocked by wrecks or asteroids."
     },
     tag("BigShips", TagCategory.TARGET, build = { BigShipTag(it) }) {
         "Weapon won't target missiles and prioritize big ships" +
