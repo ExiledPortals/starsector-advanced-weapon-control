@@ -165,7 +165,7 @@ val namedTags: List<NamedTag> = listOf(
     tag("PrioFighter", TagCategory.PRIORITY, build = { PrioritizeFightersTag(it, Settings.prioXModifier()) }) {
         "Prioritize fighters over all other targets but target other things if no fighters present.$priorityBoilerplateText"
     },
-    tag("PrioMissile", TagCategory.PRIORITY, build = { PrioritizeMissilesTag(it, Settings.prioXModifier()) }) {
+    tag("PrioMissile", TagCategory.PRIORITY, TagRequirement.PD, { PrioritizeMissilesTag(it, Settings.prioXModifier()) }) {
         "Prioritize missiles over all other targets but target other things if no missiles present.$priorityBoilerplateText"
     },
     tag("PrioShips", TagCategory.PRIORITY, build = { PrioritizeShipsTag(it, Settings.prioXModifier()) }) {

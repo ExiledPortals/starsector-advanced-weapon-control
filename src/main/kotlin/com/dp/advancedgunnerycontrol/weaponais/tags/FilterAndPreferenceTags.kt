@@ -45,7 +45,9 @@ class ShieldsOff(weapon: WeaponAPI) : FilterTag(weapon, { (it as? ShipAPI)?.shie
 
 class PrioritizeFightersTag(weapon: WeaponAPI, multiplier: Float) : PreferenceTag(weapon, multiplier, ::isFighter)
 
-class PrioritizeMissilesTag(weapon: WeaponAPI, multiplier: Float) : PreferenceTag(weapon, multiplier, { it is MissileAPI })
+class PrioritizeMissilesTag(weapon: WeaponAPI, multiplier: Float) : PreferenceTag(weapon, multiplier, { it is MissileAPI }) {
+    override fun isValid(): Boolean = super.isValid() && isPD(weapon)
+}
 
 class PrioritizeShipsTag(weapon: WeaponAPI, multiplier: Float) : PreferenceTag(weapon, multiplier, ::isNonFighterShip)
 
