@@ -2,6 +2,7 @@ package com.dp.advancedgunnerycontrol.typesandvalues
 
 import com.dp.advancedgunnerycontrol.WeaponControlPlugin
 import com.dp.advancedgunnerycontrol.gui.isElligibleForPD
+import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.TagCategory
 import com.dp.advancedgunnerycontrol.gui.isEverythingBlacklisted
 import com.dp.advancedgunnerycontrol.gui.usesAmmo
 import com.dp.advancedgunnerycontrol.settings.Settings
@@ -10,14 +11,15 @@ import com.dp.advancedgunnerycontrol.utils.persistTags
 import com.dp.advancedgunnerycontrol.weaponais.mapBooleanToSpecificString
 import com.dp.advancedgunnerycontrol.weaponais.tags.*
 import com.fs.starfarer.api.Global
+import com.fs.starfarer.api.combat.ShipVariantAPI
 import com.fs.starfarer.api.combat.WeaponAPI
 import com.fs.starfarer.api.fleet.FleetMemberAPI
 import org.lwjgl.input.Keyboard
+import java.util.regex.PatternSyntaxException
 
 // NOTE: Tag names should NOT exceed 13 characters to be able to cleanly fit on buttons!
 
-val pdTags = listOf("PD", "NoPD", "PD(Flx>N%)", "NoMissiles")
-val ammoTags = listOf("ConserveAmmo", "CnsrvPDAmmo")
+enum class TagRequirement { NONE, PD, AMMO }
 
 val holdRegex = Regex("Hold\\(Fl?u?x?>(\\d+)%\\)")
 val pdFluxRegex = Regex("PD\\(Fl?u?x?>(\\d+)%\\)")
@@ -27,10 +29,6 @@ val rangeRegex = Regex("Range<(\\d+)%")
 val forceFireRegex = Regex("ForceF\\(Fl?u?x?<(\\d+)%\\)")
 val rofRegex = Regex("LowRoF\\((\\d+)%\\)")
 
-//val prioPdRegex = Regex("PrioP[dD]\\((\\d+)\\)")
-//val prioFightersRegex = Regex("PrioFighter\\((\\d+)\\)")
-//val prioMissilesRegex = Regex("PrioMissile\\((\\d+)\\)")
-
 fun extractRegexThreshold(regex: Regex, name: String): Float {
     return (regex.matchEntire(name)?.groupValues?.get(1)?.toFloat() ?: 0f) / 100f
 }
@@ -39,338 +37,243 @@ fun extractRegexThresholdAsPercentageString(regex: Regex, name: String): String 
     return "${(extractRegexThreshold(regex, name) * 100f).toInt()}%"
 }
 
-fun shouldTagBeDisabled(groupIndex: Int, sh: FleetMemberAPI, tag: String): Boolean {
-    val modTag = tagNameToRegexName(tag)
-    if (pdTags.contains(modTag) && !isElligibleForPD(groupIndex, sh)) return true
-    if (ammoTags.contains(modTag) && !usesAmmo(groupIndex, sh)) return true
-    return isEverythingBlacklisted(groupIndex, sh)
+class NamedTag(
+    val name: String,
+    val category: TagCategory,
+    val requirement: TagRequirement,
+    private val build: (WeaponAPI) -> WeaponAITagBase,
+    private val describe: () -> String
+) {
+    fun create(weapon: WeaponAPI): WeaponAITagBase = build(weapon)
+    fun tooltip(): String = describe()
 }
 
-val priorityBoilerplateText = "\nIncreases priority by a factor of ${Settings.prioXModifier()} (adjustable in Settigs.editme)." +
+class ThresholdTag(
+    val pattern: Regex,
+    val genericName: String,
+    val requirement: TagRequirement,
+    private val build: (WeaponAPI, Float) -> WeaponAITagBase,
+    private val describe: (percentage: String) -> String
+) {
+    fun matches(name: String) = pattern.matches(name)
+    fun create(name: String, weapon: WeaponAPI): WeaponAITagBase = build(weapon, extractRegexThreshold(pattern, name))
+    fun tooltip(name: String): String = describe(extractRegexThresholdAsPercentageString(pattern, name))
+}
+
+private fun tag(
+    name: String,
+    category: TagCategory,
+    requirement: TagRequirement = TagRequirement.NONE,
+    build: (WeaponAPI) -> WeaponAITagBase,
+    describe: () -> String
+) = NamedTag(name, category, requirement, build, describe)
+
+private val priorityBoilerplateText get() = "\nIncreases priority by a factor of ${Settings.prioXModifier()} (adjustable in Settigs.editme)." +
         "\nCombine multiple Prio-tags to de-prioritize everything else."
 
-val tagTooltips = mapOf(
-    "PD" to "Restricts targeting to fighters and missiles.",
-    "PrioritisePD" to "Weapon will always prioritise from small to large (Missiles > fighters > small ships > big ships)." +
-            if (Settings.strictBigSmall()) "\nRestricts targeting to missiles and ships smaller than cruisers." else "\nNo targeting restrictions.",
-    "NoPD" to "Forbids targeting missiles and prioritizes ships over fighters.",
-    "Fighter" to "Restricts targeting to fighters.",
-    "AvoidShields" to "Weapon will prioritize targets without shields, flanked shields or high flux/shields off. \nShields of fighters will ${
-        mapBooleanToSpecificString(
-            Settings.ignoreFighterShields(),
-            "",
-            "not"
-        )
-    } be ignored (configurable in settings)" +
-            "\nNo targeting restrictions.",
-    "TargetShields" to "Weapon will prioritize targeting shields. Will stop firing against enemies with very high flux or no shields." +
-            "\nCan target, but NOT fire against unshielded targets. (Combine with e.g. ForceF(Flx<50%) to still shoot at unshielded targets)" +
-            " \nShields of fighters will ${
-        mapBooleanToSpecificString(
-            Settings.ignoreFighterShields(),
-            "",
-            "not"
-        )
-    } be ignored (configurable in settings)" +
-            "\nTip: Keep one kinetic weapon on default to keep up pressure." +
-            "\nNo targeting restrictions.",
-    "TgtShields+" to "As TargetShields, but more aggressive." +
-            "\nWill only stop shooting when flanking shields or shields are disabled." +
-            "\nShields of fighters will ${
-        mapBooleanToSpecificString(
-            Settings.ignoreFighterShields(),
-            "",
-            "not"
-        )
-    } be ignored (configurable in settings)",
-    "AvdShields+" to "As AvoidShields, but less aggressive." +
-            "\nWill only shoot when flanking shields or shields are disabled." +
-            "\nShields of fighters will ${
-        mapBooleanToSpecificString(
-            Settings.ignoreFighterShields(),
-            "",
-            "not"
-        )
-    } be ignored (configurable in settings)",
-    "NoFighters" to "Forbids targeting fighters.",
-    "ConserveAmmo" to "Weapon will be much more hesitant to fire when ammo below ${(Settings.conserveAmmo() * 100f).toInt()}%." +
-            "\nNo targeting restrictions.",
-    "CnsrvPDAmmo" to "When ammo is below ${(Settings.conservePDAmmo() * 100f).toInt()}%, weapon will only fire when the target is a fighter/missile." +
-            "\nFor non-PD weapons, only fighters will be fired upon in that case." +
-            "\nNo targeting restrictions.",
-    "Opportunist" to "Weapon will be much more hesitant to fire and won't target missiles or fighters. Use for e.g. limited ammo weapons.",
-    "AvoidDebris" to "Weapon will not fire when the shot is blocked by debris/asteroids." +
-            "\nNote: This only affects the custom AI and the Opportunist mode already includes this option.",
-    "BigShips" to "Weapon won't target missiles and prioritize big ships" +
-            if (Settings.strictBigSmall()) " and won't target anything smaller than destroyers." else ".",
-    "SmallShips" to "Weapon will ignore missiles and prioritize small ships (including fighters)" +
-            if (Settings.strictBigSmall()) " and won't target anything bigger than destroyers." else ".",
-    "ForceAF" to "Will force AI-controlled ships to set this group to autofire, like the ForceAF ship mode does to all groups." +
-            "\nNote: This will modify the ShipAI, as the Starsector API doesn't allow to directly set a weapon group to autofire." +
-            "\n      The ShipAI might still try to select this weapon group, but will be forced to deselect it again.",
-    "AvoidPhased" to "Weapon will ignore phase-ships, unless they are unable to avoid the shot by phasing (due to flux or cooldown)." +
-            "\nWhen used to fight phase-ships, it's best to use this on high-impact weapons and set some rapid-fire or beam weapons on TargetPhase." +
-            "\nNo targeting restrictions.",
-    "TargetPhase" to "Weapon will prioritize phase-ships. Does not care if the ship is currently phased or not." +
-            "\nUseful for rapid-fire or beam weapons to keep up pressure on enemy phase coils." +
-            "\nNo targeting restrictions.",
-    "ShipTarget" to "Weapon will only target the selected ship target (R-Key). I like to use this for regenerating missiles." +
-            "\nFor AI-controlled ships, this will limit them to the maneuver-target that the ShipAI has chosen.",
-    "TgtShieldsFT" to "As TargetShields, but will allow targeting of anything when flux is below ${(Settings.targetShieldsAtFT() * 100f).toInt()}%. \nShields of fighters will ${
-        mapBooleanToSpecificString(
-            Settings.ignoreFighterShields(),
-            "",
-            "not"
-        )
-    } be ignored (configurable in settings)",
-    "AvdShieldsFT" to "As AvoidShields, but will allow targeting of anything when flux is below ${(Settings.avoidShieldsAtFT() * 100f).toInt()}%. \nShields of fighters will ${
-        mapBooleanToSpecificString(
-            Settings.ignoreFighterShields(),
-            "",
-            "not"
-        )
-    } be ignored (configurable in settings)",
-    "NoMissiles" to "Weapon won't target missiles.",
-    "Overloaded" to "Weapon will only target and fire at overloaded or venting ships.",
-    "ShieldsOff" to "Simplified version of AvoidShields. Will only fire at targets that have no shields or have shields turned off.",
-    "Merge" to "Press [${Keyboard.getKeyName(Settings.mergeHotkey())}] to merge all weapons with this tag into current weapon group. " +
-            "\nFor player controlled ship only! Press [${Keyboard.getKeyName(Settings.mergeHotkey())}] again to undo." +
-            "\nUse this tag to unleash big manually aimed barrages at your enemies!",
-    "PrioFighter" to "Prioritize fighters over all other targets but target other things if no fighters present.$priorityBoilerplateText",
-    "PrioMissile" to "Prioritize missiles over all other targets but target other things if no missiles present.$priorityBoilerplateText",
-    "PrioShips" to "Prioritize non-fighter ships over all other targets but target other things if no ships present.$priorityBoilerplateText",
-    "PrioWounded" to "Prioritize targets that have already taken lots of hull damage.",
-    "PrioHealthy" to "Prioritize targets that have high hull level",
-    "BlockBeams" to "Will shoot at enemies that are shooting this ship with beams, even when out of range. Intended mainly for the SVC Ink Spitter gun.",
-    "CustomAI" to "This tag does nothing but prevent the vanilla AI from doing anything. I use this for devastators to prevent vanilla jank.",
-    "PrioDense" to "Prioritize target rich areas. Weapon will prioritize shooting at targets that are big and/or have lots of other targets nearby. Good for AoE weapons.",
-    "DoNotShoot" to "Weapon will not fire (unless paired with a ForceFire-tag)"
+private val fighterShieldsText get() =
+    "Shields of fighters will ${mapBooleanToSpecificString(Settings.ignoreFighterShields(), "", "not")} be ignored (configurable in settings)"
+
+val namedTags: List<NamedTag> = listOf(
+    tag("PD", TagCategory.TARGET, TagRequirement.PD, { PDTag(it) }) { "Restricts targeting to fighters and missiles." },
+    tag("PrioritisePD", TagCategory.TARGET, build = { PrioritisePDTag(it, Settings.prioXModifier()) }) {
+        "Weapon will always prioritise from small to large (Missiles > fighters > small ships > big ships)." +
+                if (Settings.strictBigSmall()) "\nRestricts targeting to missiles and ships smaller than cruisers." else "\nNo targeting restrictions."
+    },
+    tag("NoPD", TagCategory.TARGET, TagRequirement.PD, { NoPDTag(it) }) { "Forbids targeting missiles and prioritizes ships over fighters." },
+    tag("Fighter", TagCategory.TARGET, build = { FighterTag(it) }) { "Restricts targeting to fighters." },
+    tag("AvoidShields", TagCategory.SHIELDS, build = { AvoidShieldsTag(it) }) {
+        "Weapon will prioritize targets without shields, flanked shields or high flux/shields off. \n$fighterShieldsText" +
+                "\nNo targeting restrictions."
+    },
+    tag("TargetShields", TagCategory.SHIELDS, build = { TargetShieldsTag(it) }) {
+        "Weapon will prioritize targeting shields. Will stop firing against enemies with very high flux or no shields." +
+                "\nCan target, but NOT fire against unshielded targets. (Combine with e.g. ForceF(Flx<50%) to still shoot at unshielded targets)" +
+                " \n$fighterShieldsText" +
+                "\nTip: Keep one kinetic weapon on default to keep up pressure." +
+                "\nNo targeting restrictions."
+    },
+    tag("AvdShields+", TagCategory.SHIELDS, build = { AvoidShieldsTag(it, 0.02f) }) {
+        "As AvoidShields, but less aggressive." +
+                "\nWill only shoot when flanking shields or shields are disabled." +
+                "\n$fighterShieldsText"
+    },
+    tag("TgtShields+", TagCategory.SHIELDS, build = { TargetShieldsTag(it, 0.01f) }) {
+        "As TargetShields, but more aggressive." +
+                "\nWill only stop shooting when flanking shields or shields are disabled." +
+                "\n$fighterShieldsText"
+    },
+    tag("NoFighters", TagCategory.TARGET, build = { NoFightersTag(it) }) { "Forbids targeting fighters." },
+    tag("ConserveAmmo", TagCategory.FIRE, TagRequirement.AMMO, { ConserveAmmoTag(it, Settings.conserveAmmo()) }) {
+        "Weapon will be much more hesitant to fire when ammo below ${(Settings.conserveAmmo() * 100f).toInt()}%." +
+                "\nNo targeting restrictions."
+    },
+    tag("CnsrvPDAmmo", TagCategory.FIRE, TagRequirement.AMMO, { ConservePDAmmoTag(it, Settings.conservePDAmmo()) }) {
+        "When ammo is below ${(Settings.conservePDAmmo() * 100f).toInt()}%, weapon will only fire when the target is a fighter/missile." +
+                "\nFor non-PD weapons, only fighters will be fired upon in that case." +
+                "\nNo targeting restrictions."
+    },
+    tag("Opportunist", TagCategory.FIRE, build = { OpportunistTag(it) }) {
+        "Weapon will be much more hesitant to fire and won't target missiles or fighters. Use for e.g. limited ammo weapons."
+    },
+    tag("AvoidDebris", TagCategory.FIRE, build = { AvoidDebrisTag(it) }) {
+        "Weapon will not fire when the shot is blocked by wrecks or asteroids."
+    },
+    tag("BigShips", TagCategory.TARGET, build = { BigShipTag(it) }) {
+        "Weapon won't target missiles and prioritize big ships" +
+                if (Settings.strictBigSmall()) " and won't target anything smaller than destroyers." else "."
+    },
+    tag("SmallShips", TagCategory.TARGET, build = { SmallShipTag(it) }) {
+        "Weapon will ignore missiles and prioritize small ships (including fighters)" +
+                if (Settings.strictBigSmall()) " and won't target anything bigger than destroyers." else "."
+    },
+    tag("ForceAF", TagCategory.FIRE, build = { ForceAutofireTag(it) }) {
+        "Will force AI-controlled ships to keep this group on autofire, like the ForceAF ship mode does to all groups." +
+                "\nThe ShipAI can no longer turn this group off to manage its flux, so combine with Hold(Flx>N%) for weapons that use flux."
+    },
+    tag("AvoidPhased", TagCategory.PHASE, build = { AvoidPhaseTag(it) }) {
+        "Weapon will ignore phase-ships, unless they are unable to avoid the shot by phasing (due to flux or cooldown)." +
+                "\nWhen used to fight phase-ships, it's best to use this on high-impact weapons and set some rapid-fire or beam weapons on TargetPhase." +
+                "\nNo targeting restrictions."
+    },
+    tag("TargetPhase", TagCategory.PHASE, build = { TargetPhaseTag(it) }) {
+        "Weapon will prioritize phase-ships. Does not care if the ship is currently phased or not." +
+                "\nUseful for rapid-fire or beam weapons to keep up pressure on enemy phase coils." +
+                "\nNo targeting restrictions."
+    },
+    tag("ShipTarget", TagCategory.TARGET, build = { ShipTargetTag(it) }) {
+        "Weapon will only target the selected ship target (R-Key). I like to use this for regenerating missiles." +
+                "\nFor AI-controlled ships, this will limit them to the maneuver-target that the ShipAI has chosen."
+    },
+    tag("TgtShieldsFT", TagCategory.SHIELDS, build = { TargetShieldsAtFTTag(it) }) {
+        "As TargetShields, but will allow targeting of anything when flux is below ${(Settings.targetShieldsAtFT() * 100f).toInt()}%. \n$fighterShieldsText"
+    },
+    tag("AvdShieldsFT", TagCategory.SHIELDS, build = { AvoidShieldsAtFTTag(it) }) {
+        "As AvoidShields, but will allow targeting of anything when flux is below ${(Settings.avoidShieldsAtFT() * 100f).toInt()}%. \n$fighterShieldsText"
+    },
+    tag("NoMissiles", TagCategory.TARGET, TagRequirement.PD, { NoMissilesTag(it) }) { "Weapon won't target missiles." },
+    tag("Overloaded", TagCategory.TARGET, build = { OverloadTag(it) }) { "Weapon will only target and fire at overloaded or venting ships." },
+    tag("ShieldsOff", TagCategory.SHIELDS, build = { ShieldsOff(it) }) {
+        "Simplified version of AvoidShields. Will only fire at targets that have no shields or have shields turned off."
+    },
+    tag("Merge", TagCategory.FIRE, build = { MergeTag(it) }) {
+        "Press [${Keyboard.getKeyName(Settings.mergeHotkey())}] to merge all weapons with this tag into current weapon group. " +
+                "\nFor player controlled ship only! Press [${Keyboard.getKeyName(Settings.mergeHotkey())}] again to undo." +
+                "\nUse this tag to unleash big manually aimed barrages at your enemies!"
+    },
+    tag("PrioFighter", TagCategory.PRIORITY, build = { PrioritizeFightersTag(it, Settings.prioXModifier()) }) {
+        "Prioritize fighters over all other targets but target other things if no fighters present.$priorityBoilerplateText"
+    },
+    tag("PrioMissile", TagCategory.PRIORITY, TagRequirement.PD, { PrioritizeMissilesTag(it, Settings.prioXModifier()) }) {
+        "Prioritize missiles over all other targets but target other things if no missiles present.$priorityBoilerplateText"
+    },
+    tag("PrioShips", TagCategory.PRIORITY, build = { PrioritizeShipsTag(it, Settings.prioXModifier()) }) {
+        "Prioritize non-fighter ships over all other targets but target other things if no ships present.$priorityBoilerplateText"
+    },
+    tag("PrioWounded", TagCategory.PRIORITY, build = { PrioritizeWoundedTag(it) }) { "Prioritize targets that have already taken lots of hull damage." },
+    tag("PrioHealthy", TagCategory.PRIORITY, build = { PrioritizeHealthyTag(it) }) { "Prioritize targets that have high hull level" },
+    tag("BlockBeams", TagCategory.OTHER, build = { InterdictBeamsTag(it) }) {
+        "Will shoot at enemies that are shooting this ship with beams, even when out of range. Intended mainly for the SVC Ink Spitter gun."
+    },
+    tag("CustomAI", TagCategory.OTHER, build = { CustomAITag(it) }) {
+        "This tag does nothing but prevent the vanilla AI from doing anything. I use this for devastators to prevent vanilla jank."
+    },
+    tag("PrioDense", TagCategory.PRIORITY, build = { PrioritizeDense(it) }) {
+        "Prioritize target rich areas. Weapon will prioritize shooting at targets that are big and/or have lots of other targets nearby. Good for AoE weapons."
+    },
+    tag("DoNotShoot", TagCategory.FIRE, build = { DoNotShootTag(it) }) { "Weapon will not fire (unless paired with a ForceFire-tag)" },
 )
 
-fun getTagTooltip(tag: String): String {
-    if (tagTooltips.containsKey(tag)) {
-        return tagTooltips[tag] ?: "No description available."
-    }
-    return when {
-        holdRegex.matches(tag) -> "Weapon will stop firing if ship flux exceeds ${
-            extractRegexThresholdAsPercentageString(
-                holdRegex,
-                tag
-            )
-        }."
+private val namedTagsByName: Map<String, NamedTag> = namedTags.associateBy { it.name }
 
-        pdFluxRegex.matches(tag) -> "Weapon will act as PD mode while ship flux > ${
-            extractRegexThresholdAsPercentageString(
-                pdFluxRegex,
-                tag
-            )
-        }."
+fun namedTagOf(name: String): NamedTag? = namedTagsByName[name]
 
-        avoidArmorRegex.matches(tag) -> "Weapon will fire when the shot is likely to hit shields (as TargetShields) OR a section of hull " +
-                "\nwhere the armor is low enough to achieve at least ${
-                    extractRegexThresholdAsPercentageString(
-                        avoidArmorRegex,
-                        tag
-                    )
-                } " +
-                "effectiveness vs armor." +
+val thresholdTags = listOf(
+    ThresholdTag(holdRegex, "Hold(Flx>N%)", TagRequirement.NONE, ::FluxTag) { "Weapon will stop firing if ship flux exceeds $it." },
+    ThresholdTag(pdFluxRegex, "PD(Flx>N%)", TagRequirement.PD, ::PDAtFluxThresholdTag) { "Weapon will act as PD mode while ship flux > $it." },
+    ThresholdTag(avoidArmorRegex, "AvoidArmor", TagRequirement.NONE, ::AvoidArmorTag) {
+        "Weapon will fire when the shot is likely to hit shields (as TargetShields) OR a section of hull " +
+                "\nwhere the armor is low enough to achieve at least $it effectiveness vs armor." +
                 "\nCombine with AvoidShields to also avoid shields (e.g. for frag weapons)."
-
-        panicFireRegex.matches(tag) -> "Weapon will blindly fire without considering if/what the shot will hit as long as the ship" +
-                " hull level is below ${extractRegexThresholdAsPercentageString(panicFireRegex, tag)}." +
+    },
+    ThresholdTag(panicFireRegex, "Panic", TagRequirement.NONE, ::PanicFireTag) {
+        "Weapon will blindly fire without considering if/what the shot will hit as long as the ship hull level is below $it." +
                 "\nFor AI-controlled ships, this will put the weapon group into ForceAF-mode once the hull threshold has been reached."
-
-        rangeRegex.matches(tag) -> "Weapon will only target and fire at targets if they are closer than ${
-            extractRegexThresholdAsPercentageString(
-                rangeRegex, tag
-            )
-        } of weapon range." +
+    },
+    ThresholdTag(rangeRegex, "Range", TagRequirement.NONE, ::RangeTag) {
+        "Weapon will only target and fire at targets if they are closer than $it of weapon range." +
                 "\nThis is useful for weapons (especially missiles) with slow projectiles, such as e.g. sabots" +
                 " or shotgun-style weapons, such as the devastator cannon." +
                 "\nNote: This does not modify the actual range of the weapon, it only affects autofire behavior!"
-
-        forceFireRegex.matches(tag) -> "ForceFire: Weapon will ignore firing restrictions of other tags while flux < ${
-            extractRegexThresholdAsPercentageString(
-                forceFireRegex, tag
-            )
-        }." +
+    },
+    ThresholdTag(forceFireRegex, "ForceF(Flx<N%)", TagRequirement.NONE, ::ForceFireTag) {
+        "ForceFire: Weapon will ignore firing restrictions of other tags while flux < $it." +
                 "\nNote: This will not circumvent targeting restrictions, only firing restrictions."
-
-        rofRegex.matches(tag) -> "Reduces the rate of fire of the weapon by a factor of ${
-            extractRegexThresholdAsPercentageString(
-                forceFireRegex, tag
-            )
-        }. E.g. LowRoF(200%) makes the weapon shot half as often."
-
-        else -> "No description available."
+    },
+    ThresholdTag(rofRegex, "LowRoF(N%)", TagRequirement.NONE, ::ReduceRoFTag) {
+        "Reduces the rate of fire of the weapon by a factor of $it. E.g. LowRoF(200%) makes the weapon shot half as often."
     }
+)
+
+fun thresholdTagOf(name: String): ThresholdTag? = thresholdTags.firstOrNull { it.matches(name) }
+
+fun requirementOf(tag: String): TagRequirement =
+    thresholdTagOf(tag)?.requirement ?: namedTagOf(tag)?.requirement ?: TagRequirement.NONE
+
+fun categoryOf(tag: String): TagCategory =
+    if (thresholdTagOf(tag) != null) TagCategory.LIMITS else namedTagOf(tag)?.category ?: TagCategory.OTHER
+
+fun shouldTagBeDisabled(groupIndex: Int, sh: FleetMemberAPI, tag: String): Boolean = shouldTagBeDisabled(groupIndex, sh.variant, tag)
+
+fun shouldTagBeDisabled(groupIndex: Int, variant: ShipVariantAPI, tag: String): Boolean {
+    when (requirementOf(tag)) {
+        TagRequirement.PD -> if (!isElligibleForPD(groupIndex, variant)) return true
+        TagRequirement.AMMO -> if (!usesAmmo(groupIndex, variant)) return true
+        TagRequirement.NONE -> {}
+    }
+    return isEverythingBlacklisted(groupIndex, variant)
 }
+
+fun getTagTooltip(tag: String): String =
+    namedTagOf(tag)?.tooltip() ?: thresholdTagOf(tag)?.tooltip(tag) ?: "No description available."
 
 var unknownTagWarnCounter = 0
 fun createTag(name: String, weapon: WeaponAPI): WeaponAITagBase? {
+    thresholdTagOf(name)?.let { return it.create(name, weapon) }
+    namedTagOf(name)?.let { return it.create(weapon) }
+    unknownTagWarnCounter++
     when {
-        holdRegex.matches(name) -> return FluxTag(weapon, extractRegexThreshold(holdRegex, name))
-        pdFluxRegex.matches(name) -> return PDAtFluxThresholdTag(weapon, extractRegexThreshold(pdFluxRegex, name))
-        avoidArmorRegex.matches(name) -> return AvoidArmorTag(weapon, extractRegexThreshold(avoidArmorRegex, name))
-        panicFireRegex.matches(name) -> return PanicFireTag(weapon, extractRegexThreshold(panicFireRegex, name))
-        rangeRegex.matches(name) -> return RangeTag(weapon, extractRegexThreshold(rangeRegex, name))
-        forceFireRegex.matches(name) -> return ForceFireTag(weapon, extractRegexThreshold(forceFireRegex, name))
-        rofRegex.matches(name) -> return ReduceRoFTag(weapon, extractRegexThreshold(rofRegex, name))
-    }
-    return when (name) {
-        "PD" -> PDTag(weapon)
-        "PrioritisePD" -> PrioritisePDTag(weapon, Settings.prioXModifier())
-        "NoPD" -> NoPDTag(weapon)
-        "Fighter" -> FighterTag(weapon)
-        "AvoidShields" -> AvoidShieldsTag(weapon)
-        "TargetShields" -> TargetShieldsTag(weapon)
-        "AvdShields+" -> AvoidShieldsTag(weapon, 0.02f)
-        "TgtShields+" -> TargetShieldsTag(weapon, 0.01f)
-        "NoFighters" -> NoFightersTag(weapon)
-        "ConserveAmmo" -> ConserveAmmoTag(weapon, Settings.conserveAmmo())
-        "CnsrvPDAmmo" -> ConservePDAmmoTag(weapon, Settings.conservePDAmmo())
-        "Opportunist" -> OpportunistTag(weapon)
-        "AvoidDebris" -> AvoidDebrisTag(weapon)
-        "BigShips" -> BigShipTag(weapon)
-        "SmallShips" -> SmallShipTag(weapon)
-        "ForceAF" -> ForceAutofireTag(weapon)
-        "AvoidPhased" -> AvoidPhaseTag(weapon)
-        "TargetPhase" -> TargetPhaseTag(weapon)
-        "ShipTarget" -> ShipTargetTag(weapon)
-        "TgtShieldsFT" -> TargetShieldsAtFTTag(weapon)
-        "AvdShieldsFT" -> AvoidShieldsAtFTTag(weapon)
-        "NoMissiles" -> NoMissilesTag(weapon)
-        "Overloaded" -> OverloadTag(weapon)
-        "ShieldsOff" -> ShieldsOff(weapon)
-        "Merge" -> MergeTag(weapon)
-        "PrioFighter" -> PrioritizeFightersTag(weapon, Settings.prioXModifier())
-        "PrioMissile" -> PrioritizeMissilesTag(weapon, Settings.prioXModifier())
-        "PrioShips" -> PrioritizeShipsTag(weapon, Settings.prioXModifier())
-        "PrioWounded" -> PrioritizeWoundedTag(weapon)
-        "PrioHealthy" -> PrioritizeHealthyTag(weapon)
-        "BlockBeams" -> InterdictBeamsTag(weapon)
-        "CustomAI" -> CustomAITag(weapon)
-        "PrioDense" -> PrioritizeDense(weapon)
-        "DoNotShoot" -> DoNotShootTag(weapon)
-        else -> {
-            unknownTagWarnCounter++
-            when {
-                unknownTagWarnCounter < 10 -> Global.getLogger(WeaponControlPlugin.Companion::class.java)
-                    .warn("Unknown weapon tag: $name! Will be ignored.")
+        unknownTagWarnCounter < 10 -> Global.getLogger(WeaponControlPlugin.Companion::class.java)
+            .warn("Unknown weapon tag: $name! Will be ignored.")
 
-                unknownTagWarnCounter == 10 -> Global.getLogger(WeaponControlPlugin.Companion::class.java).warn(
-                    "Unknown weapon tag: $name! Future warnings of this type will be skipped."
-                )
-            }
-            null
-        }
+        unknownTagWarnCounter == 10 -> Global.getLogger(WeaponControlPlugin.Companion::class.java).warn(
+            "Unknown weapon tag: $name! Future warnings of this type will be skipped."
+        )
     }
+    return null
 }
 
-fun tagNameToRegexName(tag: String): String {
-    return when {
-        holdRegex.matches(tag) -> "Hold(Flx>N%)"
-        pdFluxRegex.matches(tag) -> "PD(Flx>N%)"
-        avoidArmorRegex.matches(tag) -> "AvoidArmor"
-        panicFireRegex.matches(tag) -> "Panic"
-        rangeRegex.matches(tag) -> "Range"
-        forceFireRegex.matches(tag) -> "ForceF(Flx<N%)"
-        else -> tag
-    }
-}
+fun tagNameToRegexName(tag: String): String = thresholdTagOf(tag)?.genericName ?: tag
 
-val tagIncompatibility = mapOf(
-    "PD" to listOf(
-        "Fighter",
-        "Opportunist",
-        "NoPD",
-        "PD(Flx>N%)",
-        "BigShips",
-        "SmallShips",
-        "CnsrvPDAmmo",
-        "PrioritisePD"
-    ),
-    "PrioritisePD" to listOf("Opportunist", "NoPD", "BigShips", "SmallShips", "Fighter", "PD"),
-    "Fighter" to listOf(
-        "PD",
-        "NoFighters",
-        "Opportunist",
-        "NoPD",
-        "PD(Flx>N%)",
-        "BigShips",
-        "SmallShips",
-        "PrioritisePD",
-        "CnsrvPDAmmo",
-    ),
-    "NoPD" to listOf("PD", "Fighter", "PD(Flx>N%)", "PrioritisePD", "CnsrvPDAmmo"),
-    "ShieldsOff" to listOf(
-        "AvoidShields",
-        "TargetShields",
-        "TgtShields+",
-        "AvdShields+",
-        "AvdShieldsFT",
-        "TgtShieldsFT"
-    ),
-    "AvoidShields" to listOf(
-        "TargetShields",
-        "TgtShields+",
-        "AvdShields+",
-        "AvdShieldsFT",
-        "TgtShieldsFT",
-        "ShieldsOff"
-    ),
-    "TargetShields" to listOf(
-        "AvoidShields",
-        "AvdShields+",
-        "TgtShields+",
-        "AvdShieldsFT",
-        "TgtShieldsFT",
-        "ShieldsOff"
-    ),
-    "TgtShields+" to listOf(
-        "AvoidShields",
-        "AvdShields+",
-        "TargetShields",
-        "AvdShieldsFT",
-        "TgtShieldsFT",
-        "ShieldsOff"
-    ),
-    "AvdShields+" to listOf(
-        "TargetShields",
-        "TgtShields+",
-        "AvoidShields",
-        "AvdShieldsFT",
-        "TgtShieldsFT",
-        "ShieldsOff"
-    ),
-    "AvdShieldsFT" to listOf(
-        "AvoidShields",
-        "AvdShields+",
-        "TargetShields",
-        "TgtShields+",
-        "TgtShieldsFT",
-        "ShieldsOff"
-    ),
-    "TgtShieldsFT" to listOf(
-        "AvoidShields",
-        "AvdShields+",
-        "TargetShields",
-        "TgtShields+",
-        "AvdShieldsFT",
-        "ShieldsOff"
-    ),
-    "NoFighters" to listOf("Fighter", "Opportunist"),
-    "CnsrvPDAmmo" to listOf("PD", "Fighter", "NoPD"),
-    "Opportunist" to listOf("Fighter", "PD", "NoFighters", "PD(Flx>N%)", "PrioritisePD", "CnsrvPDAmmo", "NoMissiles"),
-    "PD(Flx>N%)" to listOf("Fighter", "Opportunist", "NoPD", "PD", "BigShips", "SmallShips"),
-    "SmallShips" to listOf("BigShips", "PD", "Fighter", "PD(Flx>N%)", "PrioritisePD"),
-    "BigShips" to listOf("SmallShips", "PD", "Fighter", "PD(Flx>N%)", "PrioritisePD"),
-    "NoMissiles" to listOf("Opportunist"),
-    "TargetPhase" to listOf("AvoidPhased"),
-    "AvoidPhased" to listOf("TargetPhase"),
-    "PrioHealthy" to listOf("PrioWounded"),
-    "PrioWounded" to listOf("PrioHealthy")
-)
+private infix fun String.conflictsWith(others: List<String>): List<Pair<String, String>> = others.map { this to it }
+
+private fun exclusiveGroup(vararg tags: String): List<Pair<String, String>> =
+    tags.flatMap { first -> tags.filter { it != first }.map { first to it } }
+
+private val tagConflicts: List<Pair<String, String>> =
+    exclusiveGroup("ShieldsOff", "AvoidShields", "TargetShields", "TgtShields+", "AvdShields+", "AvdShieldsFT", "TgtShieldsFT") +
+    exclusiveGroup("TargetPhase", "AvoidPhased") +
+    exclusiveGroup("PrioHealthy", "PrioWounded") +
+    exclusiveGroup("BigShips", "SmallShips") +
+    ("PD" conflictsWith listOf("Fighter", "Opportunist", "NoPD", "PD(Flx>N%)", "BigShips", "SmallShips", "CnsrvPDAmmo", "PrioritisePD")) +
+    ("Fighter" conflictsWith listOf("NoFighters", "Opportunist", "NoPD", "PD(Flx>N%)", "BigShips", "SmallShips", "PrioritisePD", "CnsrvPDAmmo")) +
+    ("PrioritisePD" conflictsWith listOf("Opportunist", "NoPD", "BigShips", "SmallShips")) +
+    ("NoPD" conflictsWith listOf("PD(Flx>N%)", "CnsrvPDAmmo")) +
+    ("Opportunist" conflictsWith listOf("NoFighters", "PD(Flx>N%)", "CnsrvPDAmmo", "NoMissiles")) +
+    ("PD(Flx>N%)" conflictsWith listOf("BigShips", "SmallShips"))
+
+val tagIncompatibility: Map<String, List<String>> = (tagConflicts + tagConflicts.map { (a, b) -> b to a })
+    .groupBy({ it.first }, { it.second }).mapValues { (_, others) -> others.distinct() }
 
 data class TagIncompatability(
     val isIncompatible: Boolean,
@@ -387,27 +290,49 @@ fun isIncompatibleWithExistingTags(tag: String, existingTags: List<String>): Tag
     return TagIncompatability(false, null)
 }
 
+fun withTagAdded(groupIndex: Int, variant: ShipVariantAPI, storedTags: List<String>, tag: String): List<String> {
+    val hiddenConflicts = storedTags.filter {
+        shouldTagBeDisabled(groupIndex, variant, it) && isIncompatibleWithExistingTags(tag, listOf(it)).isIncompatible
+    }
+    return storedTags - hiddenConflicts.toSet() + tag
+}
+
 fun createTags(names: List<String>, weapon: WeaponAPI): List<WeaponAITagBase> {
     return names.mapNotNull { createTag(it, weapon) }.filter { it.isValid() }
 }
 
-fun applySuggestedModes(ship: FleetMemberAPI, storageIndex: Int, allowOverriding: Boolean = true, shipId: String? = null) {
+fun applySuggestedModes(
+    ship: FleetMemberAPI,
+    storageIndex: Int,
+    allowOverriding: Boolean = true,
+    shipId: String? = null,
+    variant: ShipVariantAPI = ship.variant
+) {
     val id = shipId ?: ship.id
-    val groups = ship.variant.weaponGroups
+    val groups = variant.weaponGroups
 
     groups.forEachIndexed { index, group ->
-        if(allowOverriding || loadPersistentTags(id, ship, index, storageIndex).isEmpty()){
-            val weaponID = group.slots?.firstOrNull()?.let { ship.variant.getWeaponId(it) } ?: ""
-            persistTags(id, ship, index, storageIndex, getSuggestedModesForWeaponId(weaponID))
+        if(allowOverriding || loadPersistentTags(id, ship, index, storageIndex, variant).isEmpty()){
+            val weaponID = group.slots?.firstOrNull()?.let { variant.getWeaponId(it) } ?: ""
+            persistTags(id, ship, index, storageIndex, getSuggestedModesForWeaponId(weaponID), variant)
         }
     }
 }
 
-fun getSuggestedModesForWeaponId(weaponID: String) : List<String>{
-    val tagKey: String = if (Settings.getCurrentSuggestedTags().containsKey(weaponID)) {
-        weaponID
-    } else {
-        Settings.getCurrentSuggestedTags().keys.map { Regex(it) }.find { it.matches(weaponID) }.toString()
+private val weaponKeyPatterns = HashMap<String, Regex?>()
+
+private fun weaponKeyPattern(key: String): Regex? = weaponKeyPatterns.getOrPut(key) {
+    try {
+        Regex(key)
+    } catch (e: PatternSyntaxException) {
+        null
     }
-    return Settings.getCurrentSuggestedTags()[tagKey] ?: emptyList()
+}
+
+fun weaponIdMatchesKey(key: String, weaponId: String): Boolean = key == weaponId || weaponKeyPattern(key)?.matches(weaponId) == true
+
+fun getSuggestedModesForWeaponId(weaponID: String) : List<String>{
+    val suggestions = Settings.getCurrentSuggestedTags()
+    suggestions[weaponID]?.let { return it }
+    return suggestions.entries.firstOrNull { weaponIdMatchesKey(it.key, weaponID) }?.value ?: emptyList()
 }

@@ -90,4 +90,4 @@ class ButtonHolderPanel(private val action: MagicCombatButtonAction, private val
         button = null
         parent.removeComponent(panel)
     }
-}
+}

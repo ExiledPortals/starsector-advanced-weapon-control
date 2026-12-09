@@ -1,6 +1,7 @@
 package com.dp.advancedgunnerycontrol.utils
 
 import com.dp.advancedgunnerycontrol.typesandvalues.Values
+import com.dp.advancedgunnerycontrol.typesandvalues.weaponIdMatchesKey
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.WeaponAPI
 import com.fs.starfarer.api.combat.WeaponAPI.WeaponType
@@ -33,7 +34,7 @@ fun determineTagsByWeaponFromCustomData(ship: ShipAPI): Map<WeaponAPI, List<Stri
 
             m.key is String -> {
                 val k = m.key as? String ?: ""
-                ship.allWeapons.filter { it.id == k || Regex(k).matches(it.id) }.forEach { w ->
+                ship.allWeapons.filter { weaponIdMatchesKey(k, it.id) }.forEach { w ->
                     val tags = (m.value as? List<*>)?.filterIsInstance<String>() ?: listOf()
                     toReturn.getOrPut(w) { mutableSetOf() }.addAll(tags)
                 }

@@ -5,9 +5,11 @@ import com.dp.advancedgunnerycontrol.typesandvalues.Values
 import org.lazywizard.console.BaseCommand
 import org.lazywizard.console.Console
 
+private fun splitArgs(args: String): List<String> = args.split(" ").filter { it.isNotBlank() }
+
 class AGCHotloadTags : BaseCommand {
     override fun runCommand(args: String, context: BaseCommand.CommandContext): BaseCommand.CommandResult {
-        val tagsToAdd = args.split(" ")
+        val tagsToAdd = splitArgs(args)
         if (tagsToAdd.isEmpty()) return BaseCommand.CommandResult.BAD_SYNTAX
         Settings.hotAddTags(tagsToAdd, true)
         return BaseCommand.CommandResult.SUCCESS
@@ -15,8 +17,8 @@ class AGCHotloadTags : BaseCommand {
 }
 
 fun parseArgs(args: String): Pair<String, Int>{
-    val argsList = args.split(" ").filter { it != "" }
-    var file = Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME
+    val argsList = splitArgs(args)
+    var file: String? = null
     var loadout = Values.storageIndex
     if(argsList.isNotEmpty()){
         file = argsList[0]
@@ -33,7 +35,7 @@ fun parseArgs(args: String): Pair<String, Int>{
         Console.showMessage("Second argument must be an Integer between 0 and ${Settings.maxLoadouts() - 1}. Using current loadout instead")
         loadout = Values.storageIndex
     }
-    return Pair(file, loadout)
+    return Pair(file ?: sharedWeaponCompGlobalTagsFile(loadout), loadout)
 }
 
 class AGCBackupWeaponCompGlobalTags: BaseCommand{
@@ -56,8 +58,11 @@ class AGCRestoreWeaponCompGlobalTags: BaseCommand{
             return BaseCommand.CommandResult.ERROR
         }
         val (file, loadout) = parseArgs(args)
-        val override = if(args.split(" ").size >= 3) args.split(" ")[2] == "override" else false
-        restoreWeaponCompGlobalTagsFromFile(file, loadout, override)
+        val override = splitArgs(args).getOrNull(2) == "override"
+        if(!restoreWeaponCompGlobalTagsFromFile(file, loadout, override)){
+            Console.showMessage("Could not read $file (see starsector.log). Nothing was changed.")
+            return BaseCommand.CommandResult.ERROR
+        }
         Console.showMessage("Successfully loaded loadout $loadout from $file")
         if(Settings.tagStorageByWeaponComposition[loadout].modesByShip["Global"]?.isEmpty() != false){
             Console.showMessage("Warning: Loaded empty tag set. Please make sure the given file exists.")

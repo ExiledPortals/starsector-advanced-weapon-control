@@ -43,6 +43,8 @@ class TagBasedAI(baseAI: AutofireAIPlugin, tags: MutableList<WeaponAITagBase> = 
         return entities.toSet().filter { entity -> tags.all { it.isValidTarget(entity) } }
     }
 
+    override fun isBaseAITargetAlwaysRejected(): Boolean = tags.any { it.rejectsEveryBaseAiPick() }
+
     override fun isBaseAITargetValid(ship: ShipAPI?, missile: MissileAPI?): Boolean {
         val tgt = ship as? CombatEntityAPI ?: missile as? CombatEntityAPI ?: return false
         return tags.all { it.isBaseAiValid(tgt) }
@@ -71,7 +73,33 @@ class TagBasedAI(baseAI: AutofireAIPlugin, tags: MutableList<WeaponAITagBase> = 
         tags.forEach { if (!it.advanceWhenTurnedOff) it.advance() }
     }
 
+    override fun forceOff() {
+        if (tags.any { it.keepsAutofireOn() }) WeaponAITagBase.forceAutofire(weapon)
+        super.forceOff()
+    }
+
+    fun holdFireUnlessTagsAllowShipAITarget(target: ShipAPI?) {
+        if (!tagsAllowFiringAt(target)) weapon.setForceNoFireOneFrame(true)
+    }
+
+    private fun tagsAllowFiringAt(target: ShipAPI?): Boolean {
+        val aimed = target?.let { FiringSolution(it, computePointToAimAt(it)) }
+        if (tags.any { it.forceFire(aimed, true) }) return true
+        if (aimed == null) return tags.none { it.holdsFireWithoutTarget() }
+        return tags.all { it.isValidTarget(aimed.target) && it.shouldFire(aimed) }
+    }
+
     companion object {
+        fun holdFireTagsForbidWhenShipAIFires(ships: List<ShipAPI>) {
+            ships.filter { it.shipAI != null }.forEach { ship ->
+                val group = ship.selectedGroupAPI
+                if (group != null && !group.isAutofiring) {
+                    group.aiPlugins.filterIsInstance<TagBasedAI>()
+                        .forEach { it.holdFireUnlessTagsAllowShipAITarget(ship.shipTarget) }
+                }
+            }
+        }
+
         fun unregisterTagsForEveryFrameAdvance(tags: List<WeaponAITagBase>) {
             Global.getCombatEngine()?.let { engine ->
                 if (!engine.customData.containsKey(Values.CUSTOM_ENGINE_TAGS_KEY)) {

@@ -4,6 +4,7 @@ import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.combat.WeaponAPI
 import com.fs.starfarer.api.loading.WeaponSpecAPI
 import kotlin.math.ceil
+import kotlin.math.max
 import kotlin.math.min
 
 class WeaponListView(private val viewSize: Int) {
@@ -15,7 +16,7 @@ class WeaponListView(private val viewSize: Int) {
         private set
     private var lastIndex = 0
     private val maxIndex
-        get() = weaponIds.size - viewSize
+        get() = max(0, weaponIds.size - viewSize)
 
     private var filters = mutableListOf<WeaponFilter>()
 

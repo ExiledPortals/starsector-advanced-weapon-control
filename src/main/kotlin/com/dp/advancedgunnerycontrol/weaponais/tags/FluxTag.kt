@@ -7,17 +7,13 @@ import com.fs.starfarer.api.combat.WeaponAPI
 class FluxTag(weapon: WeaponAPI, private val threshold: Float) : WeaponAITagBase(weapon) {
     override fun isValidTarget(entity: CombatEntityAPI): Boolean = true
 
-    override fun isBaseAiValid(entity: CombatEntityAPI): Boolean {
-        return (weapon.ship?.fluxLevel ?: 0f) <= threshold
-    }
+    override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = isFluxAllowed()
 
-    override fun computeTargetPriorityModifier(solution: FiringSolution): Float = 1.0f
+    override fun shouldFire(solution: FiringSolution): Boolean = isFluxAllowed()
 
-    override fun shouldFire(solution: FiringSolution): Boolean {
-        return (weapon.ship?.fluxLevel ?: 0f) <= threshold
-    }
+    override fun holdsFireWithoutTarget(): Boolean = !isFluxAllowed()
 
     override fun isBaseAiOverridable(): Boolean = false
 
-    override fun avoidDebris(): Boolean = false
+    private fun isFluxAllowed(): Boolean = (weapon.ship?.fluxLevel ?: 0f) <= threshold
 }

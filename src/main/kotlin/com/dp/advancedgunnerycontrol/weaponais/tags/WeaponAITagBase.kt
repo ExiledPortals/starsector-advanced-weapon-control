@@ -1,13 +1,8 @@
 package com.dp.advancedgunnerycontrol.weaponais.tags
 
 import com.dp.advancedgunnerycontrol.settings.Settings
-import com.dp.advancedgunnerycontrol.typesandvalues.assignShipModes
-import com.dp.advancedgunnerycontrol.typesandvalues.getCustomShipAI
-import com.dp.advancedgunnerycontrol.typesandvalues.hasCustomAI
 import com.dp.advancedgunnerycontrol.weaponais.FiringSolution
-import com.dp.advancedgunnerycontrol.weaponais.TagBasedAI
 import com.dp.advancedgunnerycontrol.weaponais.isPD
-import com.dp.advancedgunnerycontrol.weaponais.shipais.ShipCommandWrapper
 import com.fs.starfarer.api.combat.*
 
 abstract class WeaponAITagBase(protected val weapon: WeaponAPI) {
@@ -23,12 +18,12 @@ abstract class WeaponAITagBase(protected val weapon: WeaponAPI) {
      */
     open fun addFarAwayTargets(): List<CombatEntityAPI> = emptyList()
 
-    abstract fun computeTargetPriorityModifier(solution: FiringSolution): Float
+    open fun computeTargetPriorityModifier(solution: FiringSolution): Float = 1f
 
     /**
      * weapon will fire if ALL tags return true. So, by default, tags should return true
      */
-    abstract fun shouldFire(solution: FiringSolution): Boolean
+    open fun shouldFire(solution: FiringSolution): Boolean = true
 
     /**
      * if ANY tag returns true, custom AI can be used. If all tags return false, only the base AI will run and the only
@@ -41,11 +36,13 @@ abstract class WeaponAITagBase(protected val weapon: WeaponAPI) {
     /**
      * if any tag returns true here, the weapon will hold fire if debris is blocking the shot
      */
-    abstract fun avoidDebris(): Boolean
+    open fun avoidDebris(): Boolean = false
 
     open fun isBaseAiValid(entity: CombatEntityAPI): Boolean {
-        return isValidTarget(entity)
+        return !rejectsEveryBaseAiPick() && isValidTarget(entity)
     }
+
+    open fun rejectsEveryBaseAiPick(): Boolean = false
 
     open fun isValid(): Boolean {
         return !Settings.weaponBlacklist.contains(weapon.id)
@@ -57,39 +54,16 @@ abstract class WeaponAITagBase(protected val weapon: WeaponAPI) {
     // Note: if true, advance will be called every frame, even if the weapon group is not set to autofire!
     open val advanceWhenTurnedOff: Boolean = false
 
-    companion object {
-        fun forceAutofire(ship: ShipAPI, groupIndex: Int) {
-            if (ship.shipAI == null) return // mode is only applicable for AI-controlled ships
-            if (!hasCustomAI(ship)) {
-                assignShipModes(listOf(), ship, true)
-            }
-            val ai = getCustomShipAI(ship) ?: return
-            if (ship.weaponGroupsCopy?.getOrNull(groupIndex)?.isAutofiring == false) {
-                if (!ai.containsFleetingCommand(ShipCommand.TOGGLE_AUTOFIRE, groupIndex)) {
-                    ai.addFleetingCommand(ShipCommandWrapper(ShipCommand.TOGGLE_AUTOFIRE, null, groupIndex))
-                }
-            }
-            if (ship.selectedGroupAPI == ship.weaponGroupsCopy?.getOrNull(groupIndex)) {
-                if (!ai.containsFleetingCommand(ShipCommand.SELECT_GROUP)) {
-                    ai.addFleetingCommand(
-                        ShipCommandWrapper(
-                            ShipCommand.SELECT_GROUP,
-                            null,
-                            (ship.weaponGroupsCopy?.size ?: 0)
-                        )
-                    )
-                }
-            }
-            if(ship.weaponGroupsCopy.all { group ->
-                    group.aiPlugins.all { plugin ->
-                    (plugin as? TagBasedAI)?.tags?.any {
-                        it is ForceAutofireTag
-                    } == true
-                } }){
-                if(ship.selectedGroupAPI == null || ship.selectedGroupAPI.weaponsCopy?.isEmpty() != false) ai.addFleetingBlockCommand(ShipCommand.SELECT_GROUP)
-                if (ship.weaponGroupsCopy.all { it.isAutofiring }) ai.addFleetingBlockCommand(ShipCommand.TOGGLE_AUTOFIRE)
+    open fun keepsAutofireOn(): Boolean = false
 
-            }
+    open fun holdsFireWithoutTarget(): Boolean = false
+
+    companion object {
+        fun forceAutofire(weapon: WeaponAPI) {
+            val ship = weapon.ship ?: return
+            if (ship.shipAI == null || ship.isHulk) return
+            val group = ship.getWeaponGroupFor(weapon) ?: return
+            if (!group.isAutofiring) group.toggleOn()
         }
     }
 }

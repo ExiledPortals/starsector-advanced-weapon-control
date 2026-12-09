@@ -14,11 +14,10 @@ class InterdictBeamsTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
         return if(isTargetBeamingThisShip(solution.target)) 0.01f else 1f
     }
 
-    override fun shouldFire(solution: FiringSolution): Boolean = true
+    override fun isBaseAiValid(entity: CombatEntityAPI): Boolean =
+        getBeamsTargetingThisShip().isEmpty() || isTargetBeamingThisShip(entity)
 
     override fun isBaseAiOverridable(): Boolean = true
-
-    override fun avoidDebris(): Boolean = false
     override fun forceFire(solution: FiringSolution?, baseDecision: Boolean): Boolean {
         return solution?.target?.let { isTargetBeamingThisShip(it) } ?: return false
     }

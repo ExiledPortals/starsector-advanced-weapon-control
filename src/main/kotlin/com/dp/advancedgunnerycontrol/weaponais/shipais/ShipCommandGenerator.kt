@@ -10,4 +10,5 @@ open class ShipCommandGenerator(protected val ship: ShipAPI) {
     open fun generateCommands(): List<ShipCommandWrapper> = emptyList()
     open fun shouldReevaluate(): Boolean = false
     open fun blockCommands(): List<ShipCommand> = emptyList()
+    open fun actOnShip() {}
 }

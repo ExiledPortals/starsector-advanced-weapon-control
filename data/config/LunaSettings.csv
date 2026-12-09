@@ -12,6 +12,7 @@ agc_persistChangesInCombat,persistChangesInCombat,Boolean,true,,"If set to false
 agc_maxLoadouts,maxLoadouts,Int,3,,"Number of available loadouts to cycle through. Loadouts can be named in Settings.editme",,,
 agc_enableRefitScreenIntegration,enableRefitScreenIntegration,Boolean,true,,"Set to false if the refit screen integration causes any issues to disable it.",,,
 agc_showRefitScreenButton,showRefitScreenButton,Boolean,true,,"If set to false, the refit-screen integration will only be accessible via hotkey.",,,
+agc_useWeaponGroupsGui,useWeaponGroupsGui,Boolean,true,,"Gunnery controls in the weapon groups screen, and a full window on the hotkey. Set to false for the old Gunnery button and menus.",,,
 ,,,,,,,,
 ,,,,,,,,
 agc_AiHeader,AI Header,Header,Custom AI Settings,,,,,AI
@@ -28,7 +29,6 @@ agc_customAIFriendlyFireCaution,customAIFriendlyFireCaution,Double,1.1,,"Higher 
 agc_useExactBoundsForFiringDecision,useExactBoundsForFiringDecision,Boolean,true,,"If set to false, ships will be approximated as circles. This might lead to questionable firing decisions with very precise weapons (e.g. beams) against decidedly non-circular ships.
 
 On the other hand, using exact bounds will use significantly more performance and is still experimental.",,,AI
-agc_ignoreFighterShields,ignoreFighterShields,Boolean,false,,"If true, target/avoid shield tags allow targeting of fighters, regardless of their shield factor",,,AI
 agc_useConeFFAboveSpread,useConeFFAboveSpread,Double,4.0,,"If a weapon's spread value would exceed this value when firing the next burst, friendly fire computations will use a cone and eclipsing logic instead of a line to determine if the shot is likely to cause friendly fire.
 
 For reference, a devastator cannon with no buffs has a spread of 30.0.",,,AI

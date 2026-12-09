@@ -1,0 +1,6 @@
+{
+    "devMode": true,
+    "plugins": {
+        "AgcHarnessChecks": "agcchecks.AgcHarnessChecks"
+    }
+}

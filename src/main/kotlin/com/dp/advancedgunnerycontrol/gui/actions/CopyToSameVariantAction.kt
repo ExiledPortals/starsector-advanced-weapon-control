@@ -24,7 +24,7 @@ class CopyToSameVariantAction(attributes: GUIAttributes) : GUIAction(attributes)
                 "This is useful if you used auto-fit to set up multiple identical ships." +
                 "\n$loadoutBoilerplateText" +
                 "\nHold $wholeFleetKey to instead copy to all ships of the same hull type." +
-                "\nOnly copies ship modes if tag storage mode is WeaponCompositionGlobal."
+                "\nWith tag storage mode WeaponCompositionGlobal, tags are already shared, so only ship modes are copied."
     }
 
     override fun getName(): String = "Copy to other ships of same variant" + nameSuffix(wholeFleet = false) + if(isWholeFleetKeyHeld()) " (same hull type)" else ""
@@ -32,8 +32,9 @@ class CopyToSameVariantAction(attributes: GUIAttributes) : GUIAction(attributes)
     private fun applyModesToSameVariantShips(ship: FleetMemberAPI, storageIndex: Int) {
         Global.getSector().playerFleet.membersWithFightersCopy.filter { !it.isFighterWing && it != ship }
             .filterNotNull().forEach {
+                val shipVariant = variantOf(ship) ?: return@forEach
                 val shouldCopy =
-                    (it.variant.hullVariantId + it.variant.displayName == ship.variant.hullVariantId + ship.variant.displayName)
+                    (it.variant.hullVariantId + it.variant.displayName == shipVariant.hullVariantId + shipVariant.displayName)
                             || (isWholeFleetKeyHeld() && (it.hullId == ship.hullId))
                 if (shouldCopy) {
                     copyModesToShip(ship, it, storageIndex)
@@ -42,11 +43,14 @@ class CopyToSameVariantAction(attributes: GUIAttributes) : GUIAction(attributes)
     }
 
     private fun copyModesToShip(from: FleetMemberAPI, to: FleetMemberAPI, storageIndex: Int) {
-        ShipModeStorage[storageIndex].modesByShip[from.id]?.let { v ->
-            ShipModeStorage[storageIndex].modesByShip[to.id] = v.toMutableMap()
+        val modes = ShipModeStorage[storageIndex].modesByShip[idOf(from)]
+        if (modes != null) {
+            ShipModeStorage[storageIndex].modesByShip[to.id] = modes.toMutableMap()
+        } else {
+            ShipModeStorage[storageIndex].modesByShip.remove(to.id)
         }
-        for(i in 0 until (from.variant?.weaponGroups?.size ?: 0)){
-            val originalTags = loadPersistentTags(from.id, from, i, storageIndex).toMutableList().toList()
+        for(i in 0 until groupCountOf(from)){
+            val originalTags = loadPersistentTags(idOf(from), from, i, storageIndex, variantOf(from))
             persistTags(to.id, to, i, storageIndex, originalTags)
         }
     }

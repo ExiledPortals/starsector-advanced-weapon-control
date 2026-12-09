@@ -13,3 +13,4 @@ banner.png$
 prepareRelease.py
 lib
 src
+^tools/

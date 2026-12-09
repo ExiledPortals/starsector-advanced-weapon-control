@@ -10,7 +10,7 @@ class OpportunistTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
         return (entity as? ShipAPI)?.isFighter == false
     }
 
-    override fun isBaseAiValid(entity: CombatEntityAPI): Boolean = false
+    override fun rejectsEveryBaseAiPick(): Boolean = true
 
     override fun computeTargetPriorityModifier(solution: FiringSolution): Float {
         return if (isOpportuneTarget(solution, weapon)) {

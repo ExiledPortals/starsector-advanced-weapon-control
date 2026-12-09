@@ -79,6 +79,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
 
         if (ship.weaponGroupsCopy?.getOrNull(index) == ship.selectedGroupAPI) {
             printMessage("Please don't select weapon groups immediately after merging. Aborting...")
+            return
         }
 
         if (ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_ARE_WEAPONS_MERGED_KEY)) {
@@ -115,6 +116,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
         if (Settings.enableAutoSaveLoad()) initNewlyDeployedShips(deployChecker.checkDeployment())
 
         TagBasedAI.getTagsRegisteredForEveryFrameAdvancement().forEach { it.advance() }
+        TagBasedAI.holdFireTagsForbidWhenShipAIFires(engine.ships)
 
         if (keyManager.parseInputEvents(events)) {
             processControlEvents()
@@ -132,7 +134,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
     private fun reapplyShipModesAsNecessary() {
         engine.ships.filterNotNull().filter { it.owner == 0 }.forEach { ship ->
             if (loadShipModes(ship, Values.storageIndex).let { it.isNotEmpty() && !it.contains(defaultShipMode) }
-                && ship.shipAI != null && !hasCustomAI(ship)) {
+                && !hasShipModes(ship)) {
                 assignShipModes(loadShipModes(ship, Values.storageIndex), ship)
             }
         }
@@ -172,11 +174,12 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
     private fun initNewlyDeployedShips(deployedShips: List<String>?) {
         deployedShips?.let { fleetShips ->
             if (fleetShips.isEmpty()) return
-            // at least when deploying multiple ships, this should be faster than searching each time
-            val ships = engine.ships.associateBy { it.fleetMemberId }
-                .filter { it.value?.owner == 0 }.filter { fleetShips.contains(it.key) }
+            val deployedIds = fleetShips.toSet()
+            val ships = engine.ships.filterNotNull().filter { ship ->
+                ship.owner == 0 && (ship.fleetMemberId in deployedIds || ship.parentStation?.fleetMemberId in deployedIds)
+            }
             if (ships.isEmpty()) return
-            reloadShips(Values.storageIndex, ships.values.toList())
+            reloadShips(Values.storageIndex, ships)
         }
     }
 

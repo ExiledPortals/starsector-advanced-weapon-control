@@ -9,7 +9,7 @@ class ApplySuggestedModeAction(attributes: GUIAttributes) : GUIAction(attributes
     override fun execute() {
         affectedLoadouts().forEach { index ->
             affectedShips().forEach { ship ->
-                applySuggestedModes(ship, index)
+                applySuggestedModes(ship, index, true, idOf(ship), variantOf(ship) ?: ship.variant)
             }
         }
     }

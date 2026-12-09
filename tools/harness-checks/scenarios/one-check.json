@@ -1,0 +1,16 @@
+{
+  "agcChecks": true,
+  "agcOnly": "prio-dense",
+  "steps": [
+    {"step": "wait", "seconds": 3},
+    {"step": "ignoreErrorsSoFar"},
+    {"step": "simulate", "ship": "flagship"},
+    {"step": "wait", "seconds": 30},
+    {"step": "screenshot", "name": "checks_30s"},
+    {"step": "wait", "seconds": 5},
+    {"step": "screenshot", "name": "after_checks"},
+    {"step": "endSimulation"},
+    {"step": "wait", "frames": 30},
+    {"step": "expectNoErrors"}
+  ]
+}

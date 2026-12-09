@@ -1,5 +1,100 @@
 === For Starsector 0.98a ===
 
+- 1.22.0: Bugfix Edition
+note: compatible with Starsector 0.98.5a-RC10
+feat: ship modes no longer replace the ship AI. They now give and block commands right after the ship AI each frame, so the game and other mods always see the real ship AI
+fix: tags now also apply when the AI of a ship fires a weapon group itself instead of using autofire (e.g. limited ammo missiles), so DoNotShoot, Hold, Opportunist, ConserveAmmo, Range, LowRoF etc. now work for those groups
+fix: ForceAF (tag and ship mode) reliably keeps weapon groups on autofire
+fix: the custom AI no longer targets ships that can't be targeted or are hidden by the fog of war, and no longer wastes ammo or slow-firing weapons on phased ships
+fix: the custom AI only picks targets inside the weapon's firing arc
+fix: the custom AI's friendly fire filter no longer discards every target, and the cone check no longer counts ships behind the weapon
+fix: weapons on ship modules no longer hold fire for fear of hitting the other modules of the same ship
+fix: tags and ship modes on enemy ships target the player's side instead of their own
+fix: PD and PD(Flx>N%) find fighters and missiles themselves instead of idling when the vanilla AI picks a ship
+fix: PrioMissile now requires a PD weapon (other weapons can't target missiles anyway)
+fix: PrioWounded, PrioHealthy and PrioDense now also work without other targeting tags
+fix: PrioDense only counts ships and missiles
+fix: AvoidArmor rates beams and heavily armored targets like vanilla does, and estimates armor from the same cells as vanilla
+fix: AvoidPhased no longer makes weapons target only phase ships, and fires at phase ships that are unphasing
+fix: shield tags judge each target's shield from the direction the shot would come from, and expect omni shields to turn while the shot is underway
+fix: Ignore Fighter Shields also applies when choosing targets, not just when deciding to fire
+fix: AvoidShieldsFT fires at missiles and other non-ship targets above its flux threshold
+fix: CnsrvPDAmmo keeps the vanilla AI's target if it already is a fighter or missile
+fix: CnsrvPDAmmo and Opportunist block each other in either order
+fix: AvoidDebris now also avoids asteroids, no matter who picked the target
+fix: BlockBeams targets enemies beaming this ship even when the vanilla AI already has a target
+fix: Range measures to the edge of the target, like weapon range
+fix: LowRoF(N%) reduces the rate of fire by N% instead of more, counts time without a target, and its tooltip shows the actual factor
+fix: Overloaded only fires if the target stays overloaded/venting until the shot lands
+fix: ship modes can be turned off again (DEFAULT) and no longer stack
+fix: ship modes no longer cancel each other's movement (e.g. Charge and StayAway)
+fix: ship modes stay out of the way of the Co-op mod's AI again
+fix: Charge stops once its actual weapons are in range, only accelerates while facing its target and lets the AI brake
+fix: StayAway only backs away from enemies
+fix: LowShields no longer makes the shield flicker
+fix: VntA keeps the ship from backing off while venting the same way vanilla does, instead of forcing it forward
+fix: FarAway turns the short way, settles on its heading, only reverses when that is actually safer, scans in seconds instead of frames and no longer crashes on ships without a fleet member
+fix: Run(HP<50%) works on allied ships and on enemy ships other mods assign it to. Its tooltip now says that only your own ships use a CP
+fix: tag and ship mode changes made in combat stick when "persist changes in combat" is off, and the combat GUI's Save button stores them where they are read back
+fix: saved ship modes and tags are no longer wiped on load after a reset
+fix: tags shared between campaigns keep each loadout separate, and a broken shared-tags file no longer stops every save from loading
+fix: console tag backup/restore without a file name uses the loadout's own shared file, restoring from an unreadable file changes nothing, and extra spaces in arguments are ignored
+fix: "Copy previous loadout" copies tags into the current loadout, and changing the number of loadouts during a session no longer crashes
+fix: viewing a ship in the gunnery screens no longer deletes tags its weapons can't use
+fix: adding a tag in the refit gunnery screens removes hidden stored tags that conflict with it
+fix: station modules get their tags and ship modes when deployed as reinforcements, and auto-applied suggested tags reach the modules of big ships
+fix: suggested tags tolerate spaces after commas, restoring them only overwrites the weapons in the backup, and "Load suggested" files tags under the right variant
+fix: the suggested tags page buttons no longer crash when filters leave fewer weapons than fit on one page
+fix: ships without a usable id no longer share one ship modes entry
+fix: "Copy to other ships of same variant" also copies an empty set of ship modes
+fix: tags set in the weapon groups dialog stick in the WeaponComposition storage modes
+fix: the Gunnery panel's Reset and copy buttons act on the groups the panel shows, also for modules of big ships
+fix: the gunnery window opened from refit shows and edits the refit screen's current variant
+fix: the Gunnery panel's loadout tabs wrap onto more rows instead of running off the edge, and the "Loadout" label fits on one line
+fix: a failing ship preview or weapon arc no longer switches off the whole new Gunnery UI, and the startup compatibility check can no longer crash the game
+fix: the combat GUI position and the tag and ship mode tooltips follow settings changes without a restart
+fix: changing the trigger happiness setting affects aiming without a restart
+fix: hotkeys set in Settings.editme work without LunaLib, including punctuation keys
+fix: LunaLib settings still apply when Settings.editme can't be parsed
+fix: setting defaults are the same with and without LunaLib (Settings.editme: trigger happiness 1.1, friendly fire caution 1.1, Opportunist HE threshold 0.2)
+fix: Ignore Fighter Shields only shows up once in the LunaLib settings
+fix: a bad weapon key in another mod's tag data can't break combat
+fix: merging weapon groups aborts when the target group is selected, as its message says
+perf: the vanilla weapon AI no longer runs for weapons whose tags never use its target, and the game's internals are only looked up once
+fluff: the README now lists all tags and matches what they do
+
+- 1.21.8
+fix: compatible with Starsector 0.98.5a-RC9
+
+- 1.21.7
+fix: crash on startup in 1.21.6 ("File access and reflection are not allowed to scripts")
+
+- 1.21.6
+fix: weapon arcs and the refit preview now find the game's internals by structure, so game updates that rename them no longer break the new UI
+feat: the log names each feature that is unavailable on an unsupported game version
+
+- 1.21.5
+fix: compatible with Starsector 0.98.5a-RC8
+
+- 1.21.4
+fix: confirming the weapon groups dialog no longer crashes after Auto-assign leaves fewer than seven groups
+
+- 1.21.3
+fix: the weapon groups dialog now resizes properly when Gunnery is expanded
+fix: compatible with Starsector 0.98.5a-RC7
+
+- 1.21.2
+feat: if the new Gunnery UI fails (e.g. on an unsupported game version), fall back to the old Gunnery UI instead of crashing
+
+- 1.21.1
+feat: compatible with Starsector 0.98a and 0.98.5a
+
+- 1.21.0
+feat: Gunnery controls are now part of the refit screen's weapon groups dialog (press Gunnery to expand)
+feat: ship preview in the expanded dialog. Hovering a weapon, tag or fire mode shows its group's weapon arcs
+feat: J outside combat opens a full Gunnery window with a ship list, preview and all weapon groups. Esc closes it
+feat: LunaLib option useWeaponGroupsGui (default on). Turn it off for the old Gunnery button and menus
+
 - 1.20.0
 feat: overloaded tag now also considers venting targets as valid
 fix: clarify what TgtShields tag means

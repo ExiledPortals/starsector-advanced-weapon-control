@@ -5,13 +5,14 @@ import com.dp.advancedgunnerycontrol.weaponais.computeTimeToTravel
 import com.dp.advancedgunnerycontrol.weaponais.hasPhaseCloak
 import com.fs.starfarer.api.combat.CombatEntityAPI
 import com.fs.starfarer.api.combat.ShipAPI
+import com.fs.starfarer.api.combat.ShipSystemAPI
 import com.fs.starfarer.api.combat.WeaponAPI
 
 class AvoidPhaseTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
 
     override fun isBaseAiValid(entity: CombatEntityAPI): Boolean {
         if (entity !is ShipAPI) return true
-        return entity.hasPhaseCloak()
+        return !entity.hasPhaseCloak()
     }
 
     override fun computeTargetPriorityModifier(solution: FiringSolution): Float =
@@ -22,14 +23,13 @@ class AvoidPhaseTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
 
     override fun isBaseAiOverridable(): Boolean = true
 
-    override fun avoidDebris(): Boolean = false
-
     private fun mayBePhasedWhenShotConnects(solution: FiringSolution): Boolean {
         if (solution.target !is ShipAPI) return false
         if (!solution.target.hasPhaseCloak()) return false
         val phase = solution.target.phaseCloak ?: return false
         val flux = solution.target.fluxTracker ?: return false
         val ttt = computeTimeToTravel(weapon, solution.aimPoint)
+        if (phase.isChargedown) return isPhasedAgainOrStill(phase, ttt)
         return if (phase.isActive) {
             val canMaintainPhase = ((flux.currFlux + ttt * phase.fluxPerSecond) < flux.maxFlux)
             val canRePhase = phase.cooldown < ttt
@@ -40,5 +40,15 @@ class AvoidPhaseTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
             val isOverloadedOrVenting = flux.overloadTimeRemaining > ttt || (flux.isVenting && flux.timeToVent > ttt)
             canPhase && !isOverloadedOrVenting
         }
+    }
+
+    private fun isPhasedAgainOrStill(phase: ShipSystemAPI, ttt: Float): Boolean {
+        val chargedownLeft = phase.effectLevel * phase.chargeDownDur
+        val phasedTimeLeft = chargedownLeft - PHASED_ABOVE_EFFECT_LEVEL * phase.chargeDownDur
+        return ttt < phasedTimeLeft || ttt > chargedownLeft + phase.cooldown
+    }
+
+    companion object {
+        private const val PHASED_ABOVE_EFFECT_LEVEL = 0.5f
     }
 }

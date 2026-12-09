@@ -32,8 +32,6 @@ class AvoidArmorTag(
 
     override fun isBaseAiOverridable(): Boolean = true
 
-    override fun avoidDebris(): Boolean = false
-
     private fun computeArmorEffectiveness(entity: CombatEntityAPI, predictedLocation: Vector2f? = null): Float {
         val armorAtImpact = predictEffectiveArmorAtImpact(entity, weapon, predictedLocation)
         return computeWeaponEffectivenessVsArmor(weapon, armorAtImpact)

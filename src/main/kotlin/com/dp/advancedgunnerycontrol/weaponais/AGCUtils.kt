@@ -3,10 +3,12 @@
 package com.dp.advancedgunnerycontrol.weaponais
 
 import com.dp.advancedgunnerycontrol.settings.Settings
+import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.combat.*
 import com.fs.starfarer.api.impl.campaign.ids.HullMods
 import org.lazywizard.lazylib.CollisionUtils
 import org.lazywizard.lazylib.MathUtils
+import org.lazywizard.lazylib.VectorUtils
 import org.lazywizard.lazylib.ext.minus
 import org.lazywizard.lazylib.ext.plus
 import org.lwjgl.util.vector.Vector2f
@@ -38,12 +40,11 @@ fun WeaponAPI.getMaxSpreadForNextBurst(): Float{
 }
 
 fun Vector2f.normaliseNoThrow(): Vector2f{
-    try {
-        normalise()
-    }catch (e: IllegalStateException){
-        y = 1f
+    if (x == 0f && y == 0f) {
         x = 1f
+        return this
     }
+    normalise()
     return this
 }
 
@@ -52,26 +53,8 @@ fun Vector2f.normaliseNoThrow(): Vector2f{
  * @return an approximated angular width in rad
  */
 fun computeWeaponConeExposureRad(weaponLoc: Vector2f, aimPoint: Vector2f, spreadDeg: Float, targetLoc: Vector2f, collRadius: Float): Float{
-    // all values in this code are normalized (e.g. widths are divided by distance)
-//    val dist = (weaponLoc - targetLoc).length() + 0.1f
-//    val targetWidth = collRadius / dist
-//    val weaponFacing = aimPoint - weaponLoc
-//    weaponFacing.normaliseNoThrow()
-//    val halfSpread = spreadDeg * degToRad / 2f
-//    val lateralOffsetRad = abs(angularDistanceFromLine(targetLoc, weaponLoc, weaponFacing))
-//    val widthOutsideCone = (lateralOffsetRad + targetWidth / 2f - halfSpread).coerceIn(0f, targetWidth)
-//    return minOf(targetWidth, targetWidth - widthOutsideCone, halfSpread * 2f)
     return PolarEntityInWeaponCone(weaponLoc, aimPoint, spreadDeg, targetLoc, collRadius).getUnobstructedLength()
 }
-
-fun computeWeaponConeExposureRadWithEclipsingEntity(weaponLoc: Vector2f, aimPoint: Vector2f, spreadDeg: Float,
-                                                    entityLoc: Vector2f, collRadius: Float, eclipsingLoc: Vector2f, eclipsingRadius: Float): Float{
-    val entity = PolarEntityInWeaponCone(weaponLoc, aimPoint, spreadDeg, entityLoc, collRadius)
-    val eclipsingEntity  = PolarEntityInWeaponCone(weaponLoc, aimPoint, spreadDeg, eclipsingLoc, eclipsingRadius)
-    entity.obstructWith(eclipsingEntity)
-    return entity.getUnobstructedLength()
-}
-
 data class PositionWithRadius(val location: Vector2f, val radius: Float)
 
 fun computeWeaponConeExposureForAllies(weaponLoc: Vector2f, aimPoint: Vector2f, spreadDeg: Float,
@@ -138,6 +121,7 @@ class PolarEntityInWeaponCone(weaponLoc: Vector2f, aimPoint: Vector2f, spreadDeg
             val dist = (weaponLoc - targetLoc).length() + 0.01f
             val targetFacing = (targetLoc - weaponLoc).times_(1f / dist)
             val weaponFacing = (aimPoint - weaponLoc).normaliseNoThrow()
+            if (targetFacing * weaponFacing < 0f && dist > radius) return Segment(dist, Pair(0f, 0f))
             val width = radius / dist
             val xDir = Vector2f(weaponFacing.y, -weaponFacing.x) // arbitrary direction orthogonal to weapon facing
             val offset = targetFacing * xDir
@@ -242,9 +226,14 @@ fun bigness(ship: ShipAPI): Float {
     }
 }
 
-fun isHostile(entity: CombatEntityAPI): Boolean {
+const val NEUTRAL_OWNER = 100
+
+fun isEnemyOf(self: CombatEntityAPI, other: CombatEntityAPI): Boolean =
+    other.owner != self.owner && other.owner != NEUTRAL_OWNER && self.owner != NEUTRAL_OWNER
+
+fun isHostile(entity: CombatEntityAPI, shooter: ShipAPI): Boolean {
     if((entity as? ShipAPI)?.variant?.hasHullMod(HullMods.VASTBULK) == true) return false
-    return entity.owner == 1
+    return isEnemyOf(shooter, entity)
 }
 
 fun getNeutralPosition(weapon: WeaponAPI): Vector2f {
@@ -310,11 +299,21 @@ fun computeShieldFacingFactor(tgtShip: CombatEntityAPI, weapon: WeaponAPI, ttt: 
         return 0.9f // Turned off omni shields means we don't know shit
     }
     val sCov = 0.5f * min(shield.arc, shield.activeArc + (ttt / shield.unfoldTime) * shield.arc)
-    val flankingAngle = abs(180f - abs(weapon.currAngle - shield.facing))
+    val shotAngle = VectorUtils.getAngle(weapon.location, shield.location)
+    val flankingAngle = abs(180f - abs(shotAngle - shield.facing)) - computeShieldTurnDuring(tgtShip, shield, ttt)
     return 1.0f - min(
         1.0f,
         max(0.01f, (flankingAngle - sCov) / 15.0f)
     ) // missing the shields by 15° or more means bypassing shot
+}
+
+private const val OMNI_SHIELD_TURN_SCALE = 100.0
+
+private fun computeShieldTurnDuring(tgtShip: CombatEntityAPI, shield: ShieldAPI, ttt: Float): Float {
+    if (shield.type != ShieldAPI.ShieldType.OMNI) return 0f
+    val turnRateMult = (tgtShip as? ShipAPI)?.mutableStats?.shieldTurnRateMult?.modifiedValue ?: 1f
+    val degreesPerSecond = Math.toDegrees(OMNI_SHIELD_TURN_SCALE * turnRateMult / max(shield.radius, 1f)).toFloat()
+    return degreesPerSecond * ttt
 }
 
 fun computeTimeToTravel(weapon: WeaponAPI, tgt: Vector2f, leadingFactor: Float = 1f): Float {
@@ -327,7 +326,7 @@ fun computeRemainingChargeUpTime(weapon: WeaponAPI): Float {
     return max(weapon.spec.chargeTime, weapon.spec.beamChargeupTime) * (1f - weapon.chargeLevel)
 }
 
-fun getAverageArmor(armor: ArmorGridAPI): Float {
+fun getTotalArmor(armor: ArmorGridAPI): Float {
     val horizontalCells = armor.leftOf + armor.rightOf
     val verticalCells = armor.above + armor.below
     var sum = 0f
@@ -339,53 +338,21 @@ fun getAverageArmor(armor: ArmorGridAPI): Float {
     return sum * armor.maxArmorInCell
 }
 
-/**
- * effective ship radius measured in armor grid cells
- */
-fun computeEffectiveCellRadius(ship: ShipAPI, impactAngleDeg: Float): Float {
-    val angleOffset = abs(ship.facing - impactAngleDeg) * degToRad
-    val radius = ship.spriteAPI.height * abs(cos(angleOffset)) + ship.spriteAPI.width * abs(sin(angleOffset))
-    return radius / ship.armorGrid.cellSize
-}
-
-/**
- * ratio of inner (i.e. unreachable) armor grid cells to total cells from given direction
- */
-fun computeInnerCellRatio(ship: ShipAPI, impactAngleDeg: Float): Float {
-    val cellRadius = computeEffectiveCellRadius(ship, impactAngleDeg)
-    val relevantArmorDepth = 3f
-    if (cellRadius <= relevantArmorDepth) return 0f
-    return (cellRadius - relevantArmorDepth).pow(2) / cellRadius.pow(2)
-}
-
-fun computeOuterLayerArmorInImpactArea(
-    weapon: WeaponAPI,
-    ship: CombatEntityAPI,
-    predictedLocation: Vector2f? = null
-): Float {
-    if (ship !is ShipAPI) return 0f
-    val location = predictedLocation ?: ship.location
-    val arc = 10.0f
-    val impactAngle = degFromVector(location - weapon.location) - 180f
-    val armor = ship.getAverageArmorInSlice(impactAngle, arc)
-    val icr = computeInnerCellRatio(ship, impactAngle)
-    val maxArmor = ship.armorGrid.armorRating
-    val minArmor = maxArmor * icr
-    return max(0f, armor - minArmor) / (maxArmor - minArmor) * maxArmor
-}
+private val beamHitStrengthMult: Float by lazy { Global.getSettings().getFloat("dpsToHitStrengthMult") }
+private val minArmorDamageFraction: Float by lazy { 1f - Global.getSettings().getFloat("maxArmorDamageReduction") }
 
 fun computeWeaponEffectivenessVsArmor(weapon: WeaponAPI, armor: Float): Float {
-    var effectiveDmg = if (weapon.isBeam) weapon.damage.damage * 2.0f else weapon.damage.damage
+    var effectiveDmg = if (weapon.isBeam) weapon.damage.damage * beamHitStrengthMult else weapon.damage.damage
     effectiveDmg *= when (weapon.damageType) {
         DamageType.FRAGMENTATION -> 0.25f
         DamageType.KINETIC -> 0.5f
         DamageType.HIGH_EXPLOSIVE -> 2.0f
         else -> 1.0f
     }
-    return effectiveDmg / (effectiveDmg + armor)
+    return max(effectiveDmg / (effectiveDmg + armor), minArmorDamageFraction)
 }
 
-fun getMaxArmor(armor: ArmorGridAPI): Float {
+fun getMaxTotalArmor(armor: ArmorGridAPI): Float {
     val horizontalCells = armor.leftOf + armor.rightOf
     val verticalCells = armor.above + armor.below
     return horizontalCells * verticalCells * armor.maxArmorInCell
@@ -419,7 +386,7 @@ fun computeEffectiveArmorAroundIndex(armor: ArmorGridAPI, x: Int, y: Int) : Floa
         val distance = (abs(x - x2) * abs(x - x2)) + (abs(y - y2) * abs(y - y2))
         return when{
             distance <= 2 -> a
-            distance <= 4 -> 0.5f * a
+            distance <= 5 -> 0.5f * a
             else -> 0f
         }
     }
@@ -470,6 +437,8 @@ fun mapBooleanToSpecificString(boolValue: Boolean, trueString: String, falseStri
 internal infix fun Vector2f.times_(d: Float): Vector2f {
     return Vector2f(d * x, d * y)
 }
+
+fun ShipAPI.deploymentPoints(): Float = fleetMember?.deploymentPointsCost ?: hullSpec?.suppliesToRecover ?: 0f
 
 fun ShipAPI.determineUniversalShipTarget(): ShipAPI?{
     shipTarget?.let { return it }

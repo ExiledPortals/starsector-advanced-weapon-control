@@ -18,6 +18,10 @@ open class SettingsDefinition {
         }
     }
 
+    protected fun addHotkeySetting(key: String, defaultValue: Int): Setting<Int> {
+        return HotkeySetting(key, defaultValue).also { settinglist.add(it) }
+    }
+
     fun loadSettings() {
         readSettings()
         applySettings()
@@ -38,9 +42,8 @@ open class SettingsDefinition {
     }
 
     protected open fun applySettings() {
-        settinglist.forEach { setting ->
-            settings?.let { setting.load(it) }
-        }
+        val json = settings ?: JSONObject()
+        settinglist.forEach { setting -> setting.load(json) }
     }
 
     open fun printSettings() {

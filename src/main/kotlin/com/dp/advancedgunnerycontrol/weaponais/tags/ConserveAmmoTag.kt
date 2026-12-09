@@ -12,8 +12,6 @@ class ConserveAmmoTag(weapon: WeaponAPI, private val ammoThreshold: Float) : Wea
         return ammoLevel(weapon) > ammoThreshold
     }
 
-    override fun computeTargetPriorityModifier(solution: FiringSolution): Float = 1f
-
     override fun shouldFire(solution: FiringSolution): Boolean {
         if (ammoLevel(weapon) < ammoThreshold) {
             return isOpportuneTarget(solution, weapon)
@@ -22,8 +20,6 @@ class ConserveAmmoTag(weapon: WeaponAPI, private val ammoThreshold: Float) : Wea
     }
 
     override fun isBaseAiOverridable(): Boolean = true
-
-    override fun avoidDebris(): Boolean = false
 
     override fun isValid(): Boolean = weapon.usesAmmo()
 }

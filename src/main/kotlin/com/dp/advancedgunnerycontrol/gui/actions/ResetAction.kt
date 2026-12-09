@@ -10,9 +10,9 @@ class ResetAction(attributes: GUIAttributes) : GUIAction(attributes) {
     override fun execute() {
         affectedLoadouts().forEach { index ->
             affectedShips().forEach { ship ->
-                ShipModeStorage[index].modesByShip[ship.id]?.clear()
-                for(i in 0 until (ship.variant?.weaponGroups?.size ?: 0)){
-                    persistTags(ship.id, ship, i, index, emptyList())
+                ShipModeStorage[index].modesByShip[idOf(ship)]?.clear()
+                for(i in 0 until groupCountOf(ship)){
+                    persistTags(idOf(ship), ship, i, index, emptyList(), variantOf(ship))
                 }
             }
         }

@@ -1,13 +1,12 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen
 
+import com.dp.advancedgunnerycontrol.gui.fillRectangle
 import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.campaign.CustomUIPanelPlugin
 import com.fs.starfarer.api.input.InputEventAPI
 import com.fs.starfarer.api.ui.PositionAPI
 import com.fs.starfarer.api.ui.UIPanelAPI
-import org.lwjgl.opengl.GL11
 import org.magiclib.combatgui.MagicCombatGuiBase
-import java.awt.Color
 
 class RefitScreenPanel(private val gui: MagicCombatGuiBase, private val parent: UIPanelAPI): CustomUIPanelPlugin {
     var panel: UIPanelAPI? = null
@@ -17,16 +16,8 @@ class RefitScreenPanel(private val gui: MagicCombatGuiBase, private val parent: 
     }
 
     override fun renderBelow(amount: Float) {
-        pos?.let { p ->
-            GL11.glPushMatrix()
-            GL11.glEnable(GL11.GL_BLEND)
-            GL11.glDisable(GL11.GL_TEXTURE_2D)
-            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA)
-            GL11.glColor4f(0.3f, 0.3f, 0.3f, 0.4f)
-            // GL11.glRectf(p.x, p.y, p.x + p.width, p.y + p.height)
-            GL11.glRectf(0f, 0f,  Global.getSettings().screenWidth, Global.getSettings().screenHeight)
-            GL11.glPopMatrix()
-        }
+        if (pos == null) return
+        fillRectangle(0f, 0f, Global.getSettings().screenWidth, Global.getSettings().screenHeight, 0.3f, 0.3f, 0.3f, 0.4f)
     }
 
     override fun render(p0: Float) {
@@ -52,4 +43,4 @@ class RefitScreenPanel(private val gui: MagicCombatGuiBase, private val parent: 
     fun close(){
         parent.removeComponent(panel)
     }
-}
+}

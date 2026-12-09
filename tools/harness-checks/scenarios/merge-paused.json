@@ -1,0 +1,27 @@
+{
+  "agcWatch": true,
+  "newGame": {"choices": ["ngcDevStart"], "characterName": "Harness"},
+  "steps": [
+    {"step": "wait", "seconds": 3},
+    {"step": "ignoreErrorsSoFar"},
+    {"step": "simulate", "ship": "flagship"},
+    {"step": "wait", "seconds": 5},
+    {"step": "mark", "text": "merge unpaused"},
+    {"step": "key", "key": "K"},
+    {"step": "wait", "seconds": 2},
+    {"step": "key", "key": "K"},
+    {"step": "wait", "seconds": 2},
+    {"step": "mark", "text": "merge paused"},
+    {"step": "key", "key": "Space"},
+    {"step": "wait", "seconds": 1},
+    {"step": "key", "key": "K"},
+    {"step": "wait", "seconds": 1},
+    {"step": "screenshot", "name": "paused_after_k"},
+    {"step": "key", "key": "Space"},
+    {"step": "wait", "seconds": 2},
+    {"step": "screenshot", "name": "unpaused_after_k"},
+    {"step": "endSimulation"},
+    {"step": "wait", "frames": 30},
+    {"step": "expectNoErrors"}
+  ]
+}

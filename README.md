@@ -1,6 +1,6 @@
 # Advanced Weapon Control - Clanker fork #
 
-![Cover Image](imgs/agc.png "Cover Image")
+![Gunnery controls in the weapon groups screen](imgs/weapon-groups.png "Gunnery controls in the weapon groups screen")
 
 This is a utility mod that allows you to set your auto-fire weapon groups to different modes.
 For example, in PD-Only mode, weapons will ONLY fire at missiles and fighters, not at enemy ships.
@@ -9,7 +9,7 @@ There are many modes, check out the full list of available modes below!
 Sections of this readme are roughly ordered by importance. For the most important stuff, stop after Settings.
 
 Note: If you don't have a markdown renderer handy, you can read the online version at 
-<https://github.com/DesperatePeter/starsector-advanced-weapon-control/blob/master/README.md>
+<https://github.com/ExiledPortals/starsector-advanced-weapon-control/blob/master/README.md>
 
 Also visit the forums post: <https://fractalsoftworks.com/forum/index.php?topic=21280.0>
 
@@ -20,13 +20,28 @@ Please note: AI makes mistakes and while I have diligently worked to understand 
 ## TL;DR Instructions ##
 
 - Press the "J" key in combat to open up a GUI (select an ally via "R" key beforehand to modify their modes)
-- Press the "J" key in the campaign map to open a GUI
+- Outside combat, open the refit screen's weapon groups dialog and press "Gunnery", or press the "J" key (see below)
 - By default, firing modes are automatically saved/loaded between combats (per ship)
 - (optional) edit Starsector/mods/AdvancedGunneryControl/Settings.editme or use LunaSettings to customize the mod behavior.
 
+### Opening the Gunnery UI outside combat ###
+
+The Gunnery controls are part of the refit screen's weapon groups dialog:
+
+1. Open the refit screen and select a ship.
+2. Click the weapon groups button to open the "Manage weapon groups" dialog.
+3. Click "Gunnery" (or press "E") at the bottom of the dialog. The dialog expands and shows the tags, ship AI modes
+   and loadouts. Each of your weapon groups gets its own section.
+4. Click "Collapse" (or press "E") to return to the normal weapon groups table.
+
+Pressing the "J" key anywhere outside combat (campaign map, refit screen) opens the full Gunnery window instead.
+Select a ship from the list on the left, and press "Esc" to close it.
+
+To get the old Gunnery button and menus back, turn off "useWeaponGroupsGui" in the LunaLib settings.
+
 ## Installation ##
 
-Simply download the latest release from <https://github.com/DesperatePeter/starsector-advanced-weapon-control/releases> 
+Simply download the latest release from <https://github.com/ExiledPortals/starsector-advanced-weapon-control/releases> 
 and unzip it in your mods folder. 
 If you install a new version, please make sure to delete the old folder before doing so. Backup you Settings.editme 
 if you wish to keep it.
@@ -42,16 +57,16 @@ priority of that weapon group and/or prevent it from firing in certain situation
 will only fire if **all** suffixes allow firing, so if you e.g. set a weapon group to Hold(Flx>50%) and Fighters, it will
 only fire when your ship's flux is below 50% and will only target fighters.
 Rule of thumb: Usually, less is more. Don't set too many tags if you want your weapons to actually fire.
-Note that tags only affect weapon groups set to autofire.
+Note that tags only affect weapon groups set to autofire and, for AI-controlled ships, groups that the ship AI fires
+itself. Weapons you fire manually are never affected.
 
 You can also set ship AI modes in a very similar fashion. These will only affect AI-controlled ships, not the player ship.
 
 ### Gunnery Control GUI ###
 
 If you don't like having to set up your ships firing modes during (simulated) combat, there is also a campaign GUI available.
-Simply press the "J"-Key while on the campaign map, and the interface will guide you through configuring your
-firing modes. Unfortunately, I **can't directly interface with the ship refit screen**, which would be much better,
-so this is the best I can do.
+Set up your firing modes in the refit screen's weapon groups dialog (see above), or press the "J"-Key outside combat, and the interface will guide you through configuring your
+firing modes.
 
 ### Loadouts ###
 
@@ -72,9 +87,10 @@ Replace N with a number between 1 and 99 when the tag name contains N%
 
 |      Tag       | Targets                        | Prioritizes                                          | Requirements  |       Uses Custom AI When       |                                                                       Comments                                                                       |                                 Incompatible with                                 | Suggested Use Case                                                                       | Recommended as suggested tag?  |
 |:--------------:|:-------------------------------|:-----------------------------------------------------|:--------------|:-------------------------------:|:----------------------------------------------------------------------------------------------------------------------------------------------------:|:---------------------------------------------------------------------------------:|:-----------------------------------------------------------------------------------------|:-------------------------------|
-|       PD       | Fighters/Missiles              | Fighters/Missiles                                    | PD Weapon     |               No                |                                                            Will never shoot regular ships                                                            |         "Fighter", "Opportunist", "NoPD", "PD(Flx>N%)", "Big/SmallShips"          | Weapons that only make sense as PD weapons and shouldn't waste shots/flux on enemy ships | Yes                            |
-|    Fighters    | Fighters                       | Fighters                                             | None          |   Base AI targets non-fighter   |                                                                          -                                                                           | "PD", "NoFighters", "Opportunist", "NoPD", "PD(Flx>N%)", "BigShips", "SmallShips" | Dedicated Anti-Fighter Weapons                                                           | Usually not                    |
+|       PD       | Fighters/Missiles              | Fighters/Missiles                                    | PD Weapon     |   base AI targets regular ship  |                                                            Will never shoot regular ships                                                            |         "Fighter", "Opportunist", "NoPD", "PD(Flx>N%)", "Big/SmallShips"          | Weapons that only make sense as PD weapons and shouldn't waste shots/flux on enemy ships | Yes                            |
+|    Fighter     | Fighters                       | Fighters                                             | None          |   Base AI targets non-fighter   |                                                                          -                                                                           | "PD", "NoFighters", "Opportunist", "NoPD", "PD(Flx>N%)", "BigShips", "SmallShips" | Dedicated Anti-Fighter Weapons                                                           | Usually not                    |
 |      NoPD      | Ships, Fighters                | Ships                                                | PD Weapon     |       Target is not Ship        |                                                         Doesn't change weapon classification                                                         |                           PD", "Fighter", "PD(Flx>N%)"                            | Weapons that have the PD tag but aren't really PD weapons, e.g. MachineGuns              | No                             |
+|   NoMissiles   | Ships, Fighters                | Same as base AI                                      | PD Weapon     |    base AI targets a missile    |                                                                          -                                                                           |                                "PD", "PrioMissile"                                | PD weapons that should only deal with fighters                                           | No                             |
 |  PrioritisePD  | Everything                     | Missile > Fighter > small ship > big ship            | None          |             Always              |                                             Consistently prioritises smaller targets over larger targets                                             |            "Opportunist", "NoPD", "BigShips", "SmallShips", "Fighter"             | Any weapon that needs to reliably prioritise fighters and missiles over ships            | Yes                            |
 |   NoFighters   | Anything but Fighters          | Same as base AI                                      | None          |    base AI targets a fighter    |                                                                          -                                                                           |                             "Fighter", "Opportunist"                              | Low rate of fire, slow projectile speed                                                  | Yes                            |
 |  Opportunist   | Ignores fighters/missiles      | Special*                                             | None          |             Always              |                                             Only shoots when the shot is likely to hit and be effective                                              |                    "Fighter", "PD", "NoFighters", "PD(Flx>N%)"                    | Weapons with severely limited ammo or extreme re-fire delay                              | Yes                            |
@@ -82,24 +98,37 @@ Replace N with a number between 1 and 99 when the tag name contains N%
 |   SmallShips   | Ships/Fighters                 | Smaller=Better                                       | None          |  base AI targeting Destroyer+   |                                                          cf. strict mode in Settings.editme                                                          |                     "BigShips", "PD", "Fighter", "PD(Flx>N%)"                     | Precise, fast firing weapons or Cone/AoE                                                 | No                             |
 |  AvoidShields  | Anything                       | ships without shields or high flux                   | None          |    base AI targets shielded     |                                                     Will target missiles if applied to PD weapon                                                     |                                other shield modes                                 | Weapons that are ineffective vs shields                                                  | Yes                            |
 | TargetShields  | Anything (usually no missiles) | ships with shields and low flux                      | None          |   base AI targets unshielded    |                                                     Does take shield flanking into consideration                                                     |                                other shield modes                                 | Weapons that are only effective against shields (e.g. needlers)                          | Yes                            |
-|  PD(Flux>N%)   | Varies                         | Same as default when flux < N%, otherwise same as PD | PD Weapon     |               No                |                                                                          -                                                                           |                                      cf. PD                                       | Flux-hungry PD weapons (e.g. Flak Cannons)                                               | No                             |
-|  AvdArmor(N%)  | Everything                     | Low armor targets                                    | None          |   base AI targets high armor    |                                   Only fires if weapon will deal at least N% damage to armor (not counting skills)                                   |                                         -                                         | Weapons that are ineffective vs armor                                                    | Yes                            |
-|   AvdDebris    | -                              | -                                                    | None          |               No                |                                               Only affects custom AI, i.e. always use with other tags                                                |                                         -                                         | Limited ammo weapons or very high flux weapons                                           | No                             |
+|  AvdShields+   | Anything                       | ships without shields or high flux                   | None          |    base AI targets shielded     |                                            Only fires when flanking shields or when shields are disabled                                             |                                other shield modes                                 | Weapons that are useless vs shields                                                      | No                             |
+|  TgtShields+   | Anything (usually no missiles) | ships with shields and low flux                      | None          |   base AI targets unshielded    |                                         Only stops firing when flanking shields or when shields are disabled                                         |                                other shield modes                                 | Weapons that are only effective against shields                                          | No                             |
+|  AvdShieldsFT  | Anything                       | ships without shields or high flux                   | None          |    base AI targets shielded     |                                             As AvoidShields, but targets anything while ship flux < 20%                                              |                                other shield modes                                 | Weapons that are weak vs shields but cheap to fire                                       | No                             |
+|  TgtShieldsFT  | Anything (usually no missiles) | ships with shields and low flux                      | None          |   base AI targets unshielded    |                                             As TargetShields, but targets anything while ship flux < 20%                                             |                                other shield modes                                 | Anti-shield weapons that should keep firing while flux is low                            | No                             |
+|  PD(Flux>N%)   | Varies                         | Same as default when flux < N%, otherwise same as PD | PD Weapon     |  Flux>N%, base AI targets ship  |                                                                          -                                                                           |                                      cf. PD                                       | Flux-hungry PD weapons (e.g. Flak Cannons)                                               | No                             |
+|  AvdArmor(N%)  | Everything                     | Low armor targets                                    | None          |   base AI targets high armor    |                          Only fires if the shot will hit shields or deal at least N% damage to armor (not counting skills)                           |                                         -                                         | Weapons that are ineffective vs armor                                                    | Yes                            |
+|  AvoidDebris   | -                              | -                                                    | None          |               No                |                                                 Holds fire while wrecks or asteroids block the shot                                                  |                                         -                                         | Limited ammo weapons or very high flux weapons                                           | No                             |
 |  ConserveAmmo  | Varies                         | Varies                                               | uses ammo     |        weapon ammo < 50%        |                                                       Behaves like opportunist when ammo < 50%                                                       |                                         -                                         | Limited ammo weapons with decent ammo or regenerating charges                            | No                             |
-| ConservePDAmmo | Varies                         | -                                                    | uses ammo, PD |        weapon ammo < 90%        |                                             When ammo < 90%, only fighters and missiles can be targeted                                              |                              "PD", "Fighter", "NoPD"                              | Limited ammo PD weapons that you still want to get some use from against non PD targets  | Usually not                    |
+|  CnsrvPDAmmo   | Anything                       | Fighters/Missiles when ammo < 80%                    | uses ammo     | ammo<80%, base AI targets ship  |                               When ammo < 80%, only fires at fighters and missiles (only fighters for non-PD weapons)                                |                              "PD", "Fighter", "NoPD"                              | Limited ammo PD weapons that you still want to get some use from against non PD targets  | Usually not                    |
 |  Hold(Flx>N%)  | -                              | -                                                    | None          |               No                |                                                      Will stop firing when ship flux exceeds N%                                                      |                                         -                                         | high flux weapons                                                                        | Very                           |
-|    ForceAF     | -                              | -                                                    | None          |                -                | Forces ShipAI to set affected weapon group to autofire. Will install custom ShipAI! For weapons that use flux, definitely combine with Hold(Flx>N%)! |                                         -                                         | Weapons where the AI is too hesitant to fire. Combine with other tags.                   | Usually not                    |
+|    ForceAF     | -                              | -                                                    | None          |                -                |  Keeps the affected weapon group on autofire for AI-controlled ships. For weapons that use flux, definitely combine with Hold(Flx>N%)!   |                                         -                                         | Weapons where the AI is too hesitant to fire. Combine with other tags.                   | Usually not                    |
 |  Panic(H<N%)   | -                              | -                                                    | None          |             Hull<N%             |                                          When Hull<N%, weapon always fires and ForceAF mode gets turned on                                           |                                         -                                         | Limited ammo missiles with tracking.                                                     | Usually not                    |
-|  AvoidPhased   | Anything                       | Non-phased                                           | None          |   base AI targets phase ships   |   Will avoid phase ships, unless they are vulnerable (phased and almost fluxed out or not phased and phase cooldown lasts until predicted impact)    |                                         -                                         | When you are annoyed with weapons shooting at phase ships to no avail.                   | Usually not                    |
+|  AvoidPhased   | Anything                       | Non-phased                                           | None          |   base AI targets phase ships   | Will avoid phase ships, unless they are vulnerable (phased and almost fluxed out, unphasing or not phased and phase cooldown lasts until predicted impact) |                                         -                                         | When you are annoyed with weapons shooting at phase ships to no avail.                   | Usually not                    |
 |   ShipTarget   | Ships/Fighters                 | Ship-Target (selected via R-Key)                     | None          | base AI doesn't target ship-tgt |                                                                          -                                                                           |                                         -                                         | Charge-based weapons that you don't want wasting shots against secondary targets         | Usually not                    |
-|    Range<N%    | Anything                       | -                                                    | None          |   base AI target out of range   |            Limits the range at which the weapon will shoot/target to N% base range. Note that predicted, not actual, locations are used.             |                                         -                                         | Slow-traveling projectiles or shotgun-style weapons (e.g. devastator)                    | Sometimes                      |
+|    Range<N%    | Anything                       | -                                                    | None          |   base AI target out of range   |              Limits the range at which the weapon will shoot/target to N% base range, measured to the target's edge like weapon range.               |                                         -                                         | Slow-traveling projectiles or shotgun-style weapons (e.g. devastator)                    | Sometimes                      |
 | ForceF(Flx<N%) | -                              | -                                                    | None          |                -                |                         Circumvents firing restrictions (not targeting restrictions) of other tags such as e.g. AvoidShields                         |                                         -                                         | Fire weapons more liberally while ship has flux to spare                                 | No                             |
+|   DoNotShoot   | -                              | -                                                    | None          |               No                |                                              Weapon will never fire, unless combined with a ForceF tag                                               |                                         -                                         | Combine with ForceF(Flx<N%) to only fire while flux is low                               | No                             |
+|   LowRoF(N%)   | Anything                       | -                                                    | None          |             Always              |                                  Reduces the rate of fire by a factor of N%, e.g. LowRoF(200%) fires half as often                                   |                                         -                                         | Limited ammo weapons that you want to last longer                                        | No                             |
 |   Overloaded   | Overloaded ships               | Overloaded ships                                     | None          | Base AI targets non-overloaded  |                                                                          -                                                                           |                                         -                                         | Finisher-type weapons                                                                    | No                             |
 |   ShieldsOff   | Targets without active shields | Targets without active shields                       | None          |     Base AI targets shields     |                    This is simple boolean logic. If a target has no shields or its shields are turned off, it will get targeted.                     |                                other shield modes                                 | Was requested for EMP weapons, so EMP weapons I guess?                                   | No                             |
 |  TargetPhase   | -                              | Phase ships                                          | None          |    Base AI targets non-phase    |                                                                          -                                                                           |                                    AvoidPhased                                    | Beam weapons                                                                             | No                             |
-|     PrioX      | Anything                       | X                                                    | None          |   If Base AI doesn't target X   |                                         X is a placeholder. PrioX tags: PrioFighter, PrioMissile, PrioShips                                          |                                         -                                         | If you want your weapon to mainly shoot X, but other stuff too if no X in range.         | Yes                            |
+|     PrioX      | Anything                       | X                                                    | PD for Missile|   If Base AI doesn't target X   |                                         X is a placeholder. PrioX tags: PrioFighter, PrioMissile, PrioShips                                          |                                         -                                         | If you want your weapon to mainly shoot X, but other stuff too if no X in range.         | Yes                            |
+|  PrioWounded   | Anything                       | Low hull targets                                     | None          |             Always              |                                                                          -                                                                           |                                   "PrioHealthy"                                   | Finisher-type weapons                                                                    | No                             |
+|  PrioHealthy   | Anything                       | High hull targets                                    | None          |             Always              |                                                                          -                                                                           |                                   "PrioWounded"                                   | Weapons that should spread pressure over fresh targets                                   | No                             |
+|   PrioDense    | Anything                       | Big targets and target rich areas                    | None          |             Always              |                                                                          -                                                                           |                                         -                                         | AoE weapons                                                                              | No                             |
 |     Merge      | N/A                            | Special                                              | None          |               N/A               | Allows for controlling multiple weapon groups manually. Press the K-Key to merge all weapons with this tag into active group. Press again to cancel. |                                         -                                         | Main-battery type weapons.                                                               | No                             |
-|   BlockBeams   | Anything                       | Enemies shooting this ship with beams                | None          |             Always              |               Will shoot at enemies that are shooting this ship, even when out of range. Intended mainly for the SVC Ink Spitter gun.                |                                         -                                         | Weapons that block beams, such as the Ink Spitter                                        | Only for very specific weapons |
+|   BlockBeams   | Anything                       | Enemies shooting this ship with beams                | None          |  base AI ignores beaming enemy  |               Will shoot at enemies that are shooting this ship, even when out of range. Intended mainly for the SVC Ink Spitter gun.                |                                         -                                         | Weapons that block beams, such as the Ink Spitter                                        | Only for very specific weapons |
+|    CustomAI    | Anything                       | Same as custom AI                                    | None          |             Always              |                                            Prevents the vanilla AI from choosing targets for this weapon                                             |                                         -                                         | Weapons where vanilla targeting is janky (e.g. devastators)                              | No                             |
+
+\*Opportunist prioritizes targets the weapon is likely to hit and be effective against, e.g. HE weapons vs. low or
+flanked shields, kinetic weapons vs. raised shields and finisher-type weapons vs. overloaded or venting ships.
 
 ## Settings ##
 
@@ -144,7 +173,7 @@ I go crazy in the settings. Below I will list a few options for improving perfor
 - Either force customAI, or disable it (as this prevents the occasional computation of two firing solutions).
 - Try not to set every weapon group for every ship to a special fire mode.
 - Leave the AI recursion level and friendly fire complexity at 1.
-- Stick to ship mode Default (unfortunately, the ship mode implementation is a little hacky and performance intensive)
+- Stick to ship mode Default (some ship modes, such as Vent or FarAway, regularly scan their surroundings)
 
 ## How does the mod work? ##
 
@@ -159,11 +188,12 @@ The TagBasedAIPlugin also contains a reference to the base Plugin. Each time the
 a decision, it first asks the base plugin what it would like to do. If that behaviour is in line with the selected tags,
 the plugin will simply let the base AI do its thing. Otherwise, depending on whether customAI is enabled or not, it will
 tell the weapon to not fire, or try to come up with its own firing solution.
+Tags that never accept the target of the base AI (e.g. CustomAI or Opportunist) skip the base plugin entirely.
 
 If the tag list for a weapon group is empty, the base AI will not be replaced.
 
-Similarly, when setting ship AI modes, the mod will replace the base ship AI plugin with a custom plugin that will perform
-some actions and then let the base AI take back over.
+Similarly, when setting ship AI modes, the mod will add a listener to the ship that gives and blocks some ship commands
+each frame, right after the ship AI has made its decisions. The ship AI itself is not replaced.
 
 ### Compatibility and Integration with other mods ###
 
@@ -296,14 +326,11 @@ custom data and the original entry will be removed.
 
 #### Block AGC from assigning ship modes ####
 
-Ship modes (and the ForceAF tag) replace the default ship AI of ships. The replacement AI delegates most calls 
-to the original AI, so in most cases, this shouldn't pose a problem. If you, however, replace the ship AI with your 
-own custom AI and need to access that AI from another script, that will cause problems.
-You can circumvent that by simply storing a reference to your custom AI somewhere (e.g. in custom ship data).
-However, if whatever you are trying to do is truly incompatible with AGC tinkering with the ship AI, you can set the
-following key in the ships custom data: AGC_doNotReplaceShipAI
-If that key is set, AGC will not replace the ship AI, essentially disabling ship modes for that ship for as long as 
-that key is set.
+Ship modes leave the ship AI in place. They are added to the ship as a listener that gives and blocks ship commands
+after the ship AI has run each frame, and only while an AI is flying the ship, so your own ship AI stays the one
+the ship uses. If whatever you are trying to do is still incompatible with AGC giving the ship commands, you can set
+the following key in the ships custom data: AGC_doNotReplaceShipAI
+If that key is set, ship modes do nothing on that ship for as long as that key is set.
 
 ```kotlin
 ship.setCustomData("AGC_doNotReplaceShipAI", true)

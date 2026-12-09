@@ -10,6 +10,7 @@ import com.fs.starfarer.api.combat.AutofireAIPlugin
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.WeaponAPI
 import com.fs.starfarer.api.fleet.FleetMemberAPI
+import com.fs.starfarer.api.combat.ShipVariantAPI
 import com.fs.starfarer.campaign.fleet.FleetMember
 
 enum class TagStorageModes{
@@ -64,12 +65,12 @@ fun reloadAllShips(storageIndex: Int) {
 }
 
 fun reloadShips(storageIndex: Int, ships: List<ShipAPI?>?) {
-    ships?.filter { it?.owner == 0 }?.filterNotNull().let { relevantShips ->
+    ships?.filter { it?.owner == 0 && !it.isFighter }?.filterNotNull().let { relevantShips ->
         relevantShips?.forEach { ship ->
+            if(Settings.autoApplySuggestedTags){
+                ship.fleetMember?.let { applySuggestedModes(it, storageIndex, false, generateUniversalFleetMemberId(ship), ship.variant) }
+            }
             for (i in 0 until ship.weaponGroupsCopy.size) {
-                if(Settings.autoApplySuggestedTags){
-                    ship.fleetMember?.let { applySuggestedModes(it, storageIndex, false) }
-                }
                 val tags = loadTags(ship, i, storageIndex)
                 applyTagsToWeaponGroup(ship, i, tags)
             }
@@ -82,25 +83,27 @@ fun reloadShips(storageIndex: Int, ships: List<ShipAPI?>?) {
 
 
 fun persistTemporaryShipData(storageIndex: Int, ships: List<ShipAPI?>?) {
-    ships?.filter { it?.owner == 0 }?.filterNotNull().let {
+    ships?.filter { it?.owner == 0 && !it.isFighter }?.filterNotNull().let {
         it?.forEach { ship ->
+            val shipId = generateUniversalFleetMemberId(ship)
+            val member = ship.fleetMember ?: return@forEach
             for (i in 0 until ship.weaponGroupsCopy.size) {
                 val tags = loadTags(ship, i, storageIndex)
-                persistTags(ship.id, ship.fleetMember, i, storageIndex, tags)
+                persistTags(shipId, member, i, storageIndex, tags)
             }
             val modes = loadShipModes(ship, storageIndex)
-            persistShipModes(ship.id, storageIndex, modes)
+            persistShipModes(shipId, storageIndex, modes)
         }
     }
 }
 
 fun loadTags(ship: ShipAPI, index: Int, storageIndex: Int): List<String> {
-    if (Settings.enableCombatChangePersistence() || !doesShipHaveLocalTags(ship, storageIndex)) {
-        if(ship.fleetMember == null) return emptyList()
-        val shipId = generateUniversalFleetMemberId(ship)
-        return loadPersistentTags(shipId, ship.fleetMember, index, storageIndex)
+    if (!Settings.enableCombatChangePersistence()) {
+        loadTagsFromShip(ship, index, storageIndex)?.let { return it }
     }
-    return loadTagsFromShip(ship, index, storageIndex)
+    if(ship.fleetMember == null) return emptyList()
+    val shipId = generateUniversalFleetMemberId(ship)
+    return loadPersistentTags(shipId, ship.fleetMember, index, storageIndex)
 }
 
 /**
@@ -156,12 +159,12 @@ fun generateUniversalFleetMemberId(ship: FleetMemberAPI): String{
     } ?: ship.id
 }
 
-fun persistTags(shipId: String, member: FleetMemberAPI, groupIndex: Int, loadoutIndex: Int, tags: List<String>) {
+fun persistTags(shipId: String, member: FleetMemberAPI, groupIndex: Int, loadoutIndex: Int, tags: List<String>, variant: ShipVariantAPI? = member.variant) {
     if (shipId == "") return
     when(Settings.tagStorageMode){
         TagStorageModes.INDEX -> persistTagsByIndex(shipId, groupIndex, loadoutIndex, tags)
-        TagStorageModes.WEAPON_COMPOSITION -> persistTagsByWeaponComposition(shipId, member, groupIndex, loadoutIndex, tags)
-        TagStorageModes.WEAPON_COMPOSITION_GLOBAL -> persistTagsByWeaponCompositionGlobal(shipId, member, groupIndex, loadoutIndex, tags)
+        TagStorageModes.WEAPON_COMPOSITION -> persistTagsByWeaponComposition(shipId, member, groupIndex, loadoutIndex, tags, variant = variant)
+        TagStorageModes.WEAPON_COMPOSITION_GLOBAL -> persistTagsByWeaponCompositionGlobal(shipId, member, groupIndex, loadoutIndex, tags, variant)
     }
 }
 
@@ -181,8 +184,8 @@ fun persistTagsByIndex(shipId: String, groupIndex: Int, loadoutIndex: Int, tags:
     Settings.tagStorage[loadoutIndex].modesByShip[shipId]?.set(groupIndex, tags.toSet().toList())
 }
 
-fun persistTagsByWeaponComposition(universalShipId: String, member: FleetMemberAPI, groupIndex: Int, loadoutIndex: Int, tags: List<String>, shipKey: String = universalShipId){
-    val key = getWeaponCompositionString(member, groupIndex)
+fun persistTagsByWeaponComposition(universalShipId: String, member: FleetMemberAPI, groupIndex: Int, loadoutIndex: Int, tags: List<String>, shipKey: String = universalShipId, variant: ShipVariantAPI? = member.variant){
+    val key = getWeaponCompositionString(variant, groupIndex)
     if(key == "") return
     if(!Settings.tagStorageByWeaponComposition[loadoutIndex].modesByShip.containsKey(shipKey)){
         Settings.tagStorageByWeaponComposition[loadoutIndex].modesByShip[shipKey] = mutableMapOf()
@@ -192,31 +195,29 @@ fun persistTagsByWeaponComposition(universalShipId: String, member: FleetMemberA
 
 private const val WEAPON_COMP_GLOBAL_KEY = "Global"
 
-fun persistTagsByWeaponCompositionGlobal(universalShipId: String, member: FleetMemberAPI, groupIndex: Int, loadoutIndex: Int, tags: List<String>){
-    persistTagsByWeaponComposition(universalShipId, member, groupIndex, loadoutIndex, tags, WEAPON_COMP_GLOBAL_KEY)
+fun persistTagsByWeaponCompositionGlobal(universalShipId: String, member: FleetMemberAPI, groupIndex: Int, loadoutIndex: Int, tags: List<String>, variant: ShipVariantAPI? = member.variant){
+    persistTagsByWeaponComposition(universalShipId, member, groupIndex, loadoutIndex, tags, WEAPON_COMP_GLOBAL_KEY, variant)
 }
 
-fun getWeaponCompositionString(member: FleetMemberAPI, groupIndex: Int): String{
-    return member.variant?.weaponGroups?.getOrNull(groupIndex)?.let { group ->
-         groupAsString(group, member, false)
+fun getWeaponCompositionString(member: FleetMemberAPI, groupIndex: Int): String = getWeaponCompositionString(member.variant, groupIndex)
+
+fun getWeaponCompositionString(variant: ShipVariantAPI?, groupIndex: Int): String{
+    return variant?.weaponGroups?.getOrNull(groupIndex)?.let { group ->
+         groupAsString(group, variant, false)
     } ?: ""
 }
 
 fun saveTagsInShip(ship: ShipAPI, groupIndex: Int, tags: List<String>, storageIndex: Int) {
-    if (!ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY)) {
-        ship.setCustomData(Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY, InShipTagStorage())
-    }
-    (ship.customData[Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY] as? InShipTagStorage)?.tagsByIndex?.get(storageIndex)
-        ?.set(groupIndex, tags.toSet().toList())
+    inShipTags.getOrPut(ship, storageIndex) { mutableMapOf() }[groupIndex] = tags.toSet().toList()
 }
 
 
-fun loadPersistentTags(universalShipId: String, ship: FleetMemberAPI, groupIndex: Int, loadoutIndex: Int): List<String> {
+fun loadPersistentTags(universalShipId: String, ship: FleetMemberAPI, groupIndex: Int, loadoutIndex: Int, variant: ShipVariantAPI? = ship.variant): List<String> {
     if(universalShipId == "") return emptyList()
     return when(Settings.tagStorageMode){
         TagStorageModes.INDEX -> loadPersistentTagsByIndex(universalShipId, groupIndex, loadoutIndex)
-        TagStorageModes.WEAPON_COMPOSITION -> loadPersistentTagsByWeaponComposition(ship, universalShipId, groupIndex, loadoutIndex)
-        TagStorageModes.WEAPON_COMPOSITION_GLOBAL -> loadPersistentTagsByWeaponCompositionGlobal(ship, universalShipId, groupIndex, loadoutIndex)
+        TagStorageModes.WEAPON_COMPOSITION -> loadPersistentTagsByWeaponComposition(ship, universalShipId, groupIndex, loadoutIndex, variant = variant)
+        TagStorageModes.WEAPON_COMPOSITION_GLOBAL -> loadPersistentTagsByWeaponCompositionGlobal(ship, universalShipId, groupIndex, loadoutIndex, variant)
     }
 }
 
@@ -224,24 +225,36 @@ fun loadPersistentTagsByIndex(universalShipId: String, groupIndex: Int, loadoutI
     return Settings.tagStorage[loadoutIndex].modesByShip[universalShipId]?.get(groupIndex) ?: emptyList()
 }
 
-fun loadPersistentTagsByWeaponComposition(member: FleetMemberAPI, universalShipId: String, groupIndex: Int, loadoutIndex: Int, shipKey: String = universalShipId): List<String>{
-    val key = getWeaponCompositionString(member, groupIndex)
+fun loadPersistentTagsByWeaponComposition(member: FleetMemberAPI, universalShipId: String, groupIndex: Int, loadoutIndex: Int, shipKey: String = universalShipId, variant: ShipVariantAPI? = member.variant): List<String>{
+    val key = getWeaponCompositionString(variant, groupIndex)
     if(key == "") return emptyList()
     return Settings.tagStorageByWeaponComposition[loadoutIndex].modesByShip[shipKey]?.get(key) ?: emptyList()
 }
 
-fun loadPersistentTagsByWeaponCompositionGlobal(member: FleetMemberAPI, universalShipId: String, groupIndex: Int, loadoutIndex: Int): List<String>{
+fun loadPersistentTagsByWeaponCompositionGlobal(member: FleetMemberAPI, universalShipId: String, groupIndex: Int, loadoutIndex: Int, variant: ShipVariantAPI? = member.variant): List<String>{
     return loadPersistentTagsByWeaponComposition(member, universalShipId, groupIndex, loadoutIndex,
-        WEAPON_COMP_GLOBAL_KEY
+        WEAPON_COMP_GLOBAL_KEY, variant
     )
+}
+
+fun sharedWeaponCompGlobalTagsFile(loadoutIndex: Int): String =
+    if (loadoutIndex == 0) Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME
+    else Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME.removeSuffix(".json") + "_loadout${loadoutIndex + 1}.json"
+
+fun backupAllWeaponCompGlobalTagsToFiles() {
+    Settings.tagStorageByWeaponComposition.indices.forEach { backupWeaponCompGlobalTagsToFile(sharedWeaponCompGlobalTagsFile(it), it) }
+}
+
+fun restoreAllWeaponCompGlobalTagsFromFiles() {
+    Settings.tagStorageByWeaponComposition.indices.forEach { restoreWeaponCompGlobalTagsFromFile(sharedWeaponCompGlobalTagsFile(it), it) }
 }
 
 fun backupWeaponCompGlobalTagsToFile(file: String = Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME, loadoutIndex: Int = Values.storageIndex){
     saveJsonMapAsFile(file, Settings.tagStorageByWeaponComposition[loadoutIndex].modesByShip[WEAPON_COMP_GLOBAL_KEY] ?: emptyMap())
 }
 
-fun restoreWeaponCompGlobalTagsFromFile(file: String = Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME, loadoutIndex: Int = Values.storageIndex, override: Boolean = false){
-    val data = readJsonMapFromFile(file)
+fun restoreWeaponCompGlobalTagsFromFile(file: String = Values.WEAPON_COMP_GLOBAL_TAGS_JSON_FILE_NAME, loadoutIndex: Int = Values.storageIndex, override: Boolean = false): Boolean{
+    val data = readJsonMapFromFile(file) ?: return false
     if(override){
         Settings.tagStorageByWeaponComposition[loadoutIndex].modesByShip[WEAPON_COMP_GLOBAL_KEY]?.clear()
     }
@@ -251,28 +264,10 @@ fun restoreWeaponCompGlobalTagsFromFile(file: String = Values.WEAPON_COMP_GLOBAL
     data.forEach{ (k, v) ->
         Settings.tagStorageByWeaponComposition[loadoutIndex].modesByShip[WEAPON_COMP_GLOBAL_KEY]?.set(k, v.toSet().toList())
     }
+    return true
 }
 
-fun getWeaponGroupIndex(weapon: WeaponAPI): Int {
-    return weapon.ship.weaponGroupsCopy.indexOf(weapon.ship.getWeaponGroupFor(weapon))
-}
+fun loadTagsFromShip(ship: ShipAPI, groupIndex: Int, storageIndex: Int): List<String>? =
+    inShipTags.get(ship, storageIndex)?.get(groupIndex)
 
-fun loadTagsFromShip(ship: ShipAPI, groupIndex: Int, storageIndex: Int): List<String> {
-    return (ship.customData[Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY] as? InShipTagStorage)?.tagsByIndex?.get(
-        storageIndex
-    )?.get(groupIndex) ?: emptyList()
-}
-
-fun doesShipHaveLocalTags(ship: ShipAPI, storageIndex: Int): Boolean {
-    return ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY)
-            && (ship.customData[Values.CUSTOM_SHIP_DATA_WEAPONS_TAG_KEY] as? InShipTagStorage)?.tagsByIndex?.containsKey(
-        storageIndex
-    ) ?: false
-}
-
-fun doesShipHaveLocalShipModes(ship: ShipAPI, storageIndex: Int): Boolean {
-    return ship.customData.containsKey(Values.CUSTOM_SHIP_DATA_SHIP_MODES_KEY)
-            && (ship.customData[Values.CUSTOM_SHIP_DATA_SHIP_MODES_KEY] as? InShipShipModeStorage)?.modes?.containsKey(
-        storageIndex
-    ) ?: false
-}
+fun doesShipHaveLocalShipModes(ship: ShipAPI, storageIndex: Int): Boolean = inShipShipModes.get(ship, storageIndex) != null

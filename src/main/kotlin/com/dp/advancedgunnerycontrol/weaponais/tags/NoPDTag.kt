@@ -20,11 +20,7 @@ class NoPDTag(weapon: WeaponAPI) : WeaponAITagBase(weapon) {
         return if (sh.isFighter) 2.5f else 1f
     }
 
-    override fun shouldFire(solution: FiringSolution): Boolean = true
-
     override fun isBaseAiOverridable(): Boolean = true
-
-    override fun avoidDebris(): Boolean = false
 
     override fun isValid(): Boolean {
         return isPD(weapon) && super.isValid()

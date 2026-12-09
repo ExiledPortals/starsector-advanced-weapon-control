@@ -5,6 +5,7 @@ import com.fs.starfarer.api.campaign.InteractionDialogAPI
 import com.fs.starfarer.api.campaign.OptionPanelAPI
 import com.fs.starfarer.api.campaign.TextPanelAPI
 import com.fs.starfarer.api.campaign.VisualPanelAPI
+import com.fs.starfarer.api.combat.ShipVariantAPI
 import com.fs.starfarer.api.fleet.FleetMemberAPI
 import com.fs.starfarer.api.ui.CustomPanelAPI
 
@@ -17,6 +18,10 @@ class GUIAttributes {
     var visualPanel: VisualPanelAPI? = null
     var customPanel: CustomPanelAPI? = null
     var tagView = TagListView()
+
+    var loadoutIndex: (() -> Int)? = null
+    var shipVariant: ShipVariantAPI? = null
+    var shipId: String? = null
 
     fun init(input: InteractionDialogAPI?) {
         input?.let {

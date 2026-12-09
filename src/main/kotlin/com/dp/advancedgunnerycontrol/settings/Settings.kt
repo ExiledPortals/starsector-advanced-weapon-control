@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.settings
 
+import com.dp.advancedgunnerycontrol.gui.AGCGUI
 import com.dp.advancedgunnerycontrol.typesandvalues.ShipModes
 import com.dp.advancedgunnerycontrol.typesandvalues.Values
 import com.dp.advancedgunnerycontrol.typesandvalues.shipModeFromString
@@ -20,7 +21,7 @@ object Settings : SettingsDefinition() {
     private val completeTagList = addSetting<List<String>>("completeTagList", listOf(), false)
     private val simpleTagList = addSetting<List<String>>("simpleTagList", listOf(), false)
     private val shipModeList = addSetting<List<String>>("shipModeList", listOf(), false)
-    private val listVariant = addSetting("listVariant", "novice")
+    private val listVariant = addSetting("listVariant", "classic")
     private val tagStorageModeInternal = addSetting("tagStorageMode", "Index")
     val tagStorageMode: TagStorageModes
         get() = tagStorageModeFromStr[tagStorageModeInternal()] ?: TagStorageModes.INDEX
@@ -28,18 +29,18 @@ object Settings : SettingsDefinition() {
     val enableCustomAI = addSetting<Boolean>("enableCustomAI", true)
     val customAIRecursionLevel = addSetting<Int>("customAIRecursionLevel", 1)
     val forceCustomAI = addSetting<Boolean>("forceCustomAI", false)
-    val customAITriggerHappiness = addSetting<Float>("customAITriggerHappiness", 1.2f)
+    val customAITriggerHappiness = addSetting<Float>("customAITriggerHappiness", 1.1f)
     val customAIPerfectTargetLeading = addSetting<Boolean>("customAIAlwaysUsesBestTargetLeading", false)
-    val customAIFriendlyFireCaution = addSetting<Float>("customAIFriendlyFireCaution", 1.0f)
+    val customAIFriendlyFireCaution = addSetting<Float>("customAIFriendlyFireCaution", 1.1f)
     val customAIFriendlyFireComplexity = addSetting<Int>("customAIFriendlyFireAlgorithmComplexity", 1, false)
-    val uiDisplayFrames = addSetting<Int>("messageDisplayDuration", 150)
-    val uiMessagePositionX = addSetting<Float>("messagePositionX", 0.15f)
-    val uiMessagePositionY = addSetting<Float>("messagePositionY", 0.25f)
-    val uiAnchorX = addSetting<Float>("combatUiAnchorX", 0.1f)
-    val uiAnchorY = addSetting<Float>("combatUiAnchorY", 0.7f)
-    val combatGuiHotkey = addSetting<Int>("inCombatGuiHotkey", Keyboard.KEY_J)
-    val guiHotkey = addSetting<Int>("GUIHotkey", Keyboard.KEY_J)
-    val mergeHotkey = addSetting<Int>("mergeHotkey", Keyboard.KEY_K)
+    val uiDisplayFrames = addSetting<Int>("messageDisplayDuration", 250)
+    val uiMessagePositionX = addSetting<Float>("messagePositionX", 0.2f)
+    val uiMessagePositionY = addSetting<Float>("messagePositionY", 0.4f)
+    val uiAnchorX = addSetting<Float>("combatUiAnchorX", 0.025f)
+    val uiAnchorY = addSetting<Float>("combatUiAnchorY", 0.8f)
+    val combatGuiHotkey = addHotkeySetting("inCombatGuiHotkey", Keyboard.KEY_J)
+    val guiHotkey = addHotkeySetting("GUIHotkey", Keyboard.KEY_J)
+    val mergeHotkey = addHotkeySetting("mergeHotkey", Keyboard.KEY_K)
     val enablePersistentModes = addSetting<Boolean>("enablePersistentFireModes", true)
     val enableCombatChangePersistence = addSetting<Boolean>("persistChangesInCombat", true)
     val enableAutoSaveLoad = addSetting<Boolean>("enableAutoSaveLoad", true)
@@ -58,7 +59,7 @@ object Settings : SettingsDefinition() {
 
     // mode/suffix params
     val opportunistKineticThreshold = addSetting<Float>("opportunist_kineticThreshold", 0.5f, true)
-    val opportunistHEThreshold = addSetting<Float>("opportunist_HEThreshold", 0.15f, true)
+    val opportunistHEThreshold = addSetting<Float>("opportunist_HEThreshold", 0.2f, true)
     val ventFluxThreshold = addSetting<Float>("vent_flux", 0.75f, true)
     val aggressiveVentFluxThreshold = addSetting<Float>("aggressiveVent_flux", 0.25f, true)
     val ventSafetyFactor = addSetting<Float>("vent_safetyFactor", 2f, true)
@@ -66,16 +67,16 @@ object Settings : SettingsDefinition() {
     val retreatHullThreshold = addSetting<Float>("retreat_hull", 0.5f, false)
     val shieldsOffThreshold = addSetting<Float>("shieldsOff_flux", 0.5f, false)
     val conserveAmmo = addSetting<Float>("conserveAmmo_ammo", 0.5f, false)
-    val conservePDAmmo = addSetting<Float>("conservePDAmmo_ammo", 0.9f, false)
+    val conservePDAmmo = addSetting<Float>("conservePDAmmo_ammo", 0.8f, false)
     val directRetreat = addSetting<Boolean>("retreat_shouldDirectRetreat", false, tryLunar = false)
     val opportunistModifier = addSetting<Float>("opportunist_triggerHappinessModifier", 1.0f, false)
-    val strictBigSmall = addSetting<Boolean>("strictBigSmallShipMode", true, tryLunar = true)
-    val targetShieldsThreshold = addSetting<Float>("targetShields_threshold", 0.2f, true)
-    val avoidShieldsThreshold = addSetting<Float>("avoidShields_threshold", 0.5f, true)
+    val strictBigSmall = addSetting<Boolean>("strictBigSmallShipMode", false, tryLunar = true)
+    val targetShieldsThreshold = addSetting<Float>("targetShields_threshold", 0.1f, true)
+    val avoidShieldsThreshold = addSetting<Float>("avoidShields_threshold", 0.2f, true)
     val ignoreFighterShields = addSetting<Boolean>("ignoreFighterShields", true)
     val targetShieldsAtFT = addSetting<Float>("targetShieldsAtFT_flux", 0.2f, false)
     val avoidShieldsAtFT = addSetting<Float>("avoidShieldsAtFT_flux", 0.2f, false)
-    val prioXModifier = addSetting<Float>("prioXModifier", 10f, false)
+    val prioXModifier = addSetting<Float>("prioXModifier", 10000f, false)
     val useExactBoundsForFiringDecision = addSetting<Boolean>("useExactBoundsForFiringDecision", true)
     val useConeFFForSpreadOver = addSetting("useConeFFAboveSpread", 4f, true)
 
@@ -87,7 +88,8 @@ object Settings : SettingsDefinition() {
     val enableButtonOutlines = addSetting<Boolean>("enableButtonOutlines", true, tryLunar = false)
     val enableRefitScreenIntegration = addSetting<Boolean>("enableRefitScreenIntegration", true)
     val showRefitScreenButton = addSetting<Boolean>("showRefitScreenButton", true)
-    val spamSystemPreventsDeactivation = addSetting<Boolean>("spamSystemPreventsDeactivation", false)
+    val useWeaponGroupsGui = addSetting<Boolean>("useWeaponGroupsGui", true)
+    val spamSystemPreventsDeactivation = addSetting<Boolean>("spamSystemPreventsDeactivation", true)
 
     var isAdvancedMode : Boolean by CampaignSettingDelegate("isAdvancedMode",
         defaultValue = false,
@@ -118,23 +120,24 @@ object Settings : SettingsDefinition() {
     var tagStorageByWeaponComposition: List<StorageBase<String, List<String>>> = listOf()
 
     fun getCurrentWeaponTagList() : List<String>{
-        if(isAdvancedMode){
-            return when(listVariant()){
-                "classic" -> classicTagList()
-                "novice" -> noviceTagList()
-                "complete" -> completeTagList()
-                else -> noviceTagList()
-            }
-
-        }
+        if(isAdvancedMode) return getAdvancedWeaponTagList()
         return simpleTagList()
+    }
+
+    fun getAdvancedWeaponTagList() : List<String>{
+        return when(listVariant()){
+            "classic" -> classicTagList()
+            "novice" -> noviceTagList()
+            "complete" -> completeTagList()
+            else -> noviceTagList()
+        }
     }
 
     override fun readSettings() {
         super.readSettings()
         weaponBlacklist = MagicSettings.getList(Values.THIS_MOD_NAME, Values.WEAPON_BLACKLIST_KEY)
         defaultSuggestedTags = MagicSettings.getStringMap(Values.THIS_MOD_NAME, Values.SUGGESTED_TAGS_KEY)
-            .mapValues { it.value.split(",") }
+            .mapValues { entry -> entry.value.split(",").map { it.trim() }.filter { it.isNotEmpty() } }
     }
 
     override fun applySettings() {
@@ -142,6 +145,8 @@ object Settings : SettingsDefinition() {
         shipModeStorage = StorageBaseIntKey.assembleStorageArray("$" + Values.THIS_MOD_NAME + "shipModes")
         tagStorage = StorageBaseIntKey.assembleStorageArray("$" + Values.THIS_MOD_NAME + "tags")
         tagStorageByWeaponComposition = StorageBase.assembleStorageArray("$" + Values.THIS_MOD_NAME + "tagsAlt")
+        if (Values.storageIndex >= tagStorage.size) Values.storageIndex = 0
+        if (AGCGUI.storageIndex >= tagStorage.size) AGCGUI.storageIndex = 0
         originalClassicTagList = classicTagList().toMutableList()
         originalNoviceTagList = noviceTagList().toMutableList()
         originalCompleteTagList = completeTagList().toMutableList()

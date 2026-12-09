@@ -1,9 +1,11 @@
 package com.dp.advancedgunnerycontrol.gui.actions
 
+import com.dp.advancedgunnerycontrol.settings.Loadouts
 import com.dp.advancedgunnerycontrol.gui.AGCGUI
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.fs.starfarer.api.Global
+import com.fs.starfarer.api.combat.ShipVariantAPI
 import com.fs.starfarer.api.fleet.FleetMemberAPI
 import org.lwjgl.input.Keyboard
 import kotlin.reflect.KProperty
@@ -46,18 +48,29 @@ abstract class GUIAction(protected var attributes: GUIAttributes) {
         }
     }
 
+    protected val currentLoadout: Int
+        get() = attributes.loadoutIndex?.invoke() ?: AGCGUI.storageIndex
+
+    private fun isShownShip(ship: FleetMemberAPI): Boolean =
+        ship == attributes.ship && (attributes.shipId == null || attributes.shipId == ship.id || !isWholeFleetKeyHeld())
+
+    protected fun idOf(ship: FleetMemberAPI): String =
+        attributes.shipId.takeIf { isShownShip(ship) } ?: ship.id
+
+    protected fun variantOf(ship: FleetMemberAPI): ShipVariantAPI? =
+        attributes.shipVariant.takeIf { isShownShip(ship) } ?: ship.variant
+
+    protected fun groupCountOf(ship: FleetMemberAPI): Int = variantOf(ship)?.weaponGroups?.size ?: 0
+
     protected fun affectedLoadouts(): List<Int> {
         return if (isAllLoadoutsKeyHeld()) {
             (0 until Settings.maxLoadouts()).toList()
         } else {
-            listOf(AGCGUI.storageIndex)
+            listOf(currentLoadout)
         }
     }
 
-    protected fun lastIndex(): Int {
-        if (AGCGUI.storageIndex == 0) return Settings.maxLoadouts() - 1
-        return AGCGUI.storageIndex - 1
-    }
+    protected fun lastIndex(): Int = Loadouts.previous(currentLoadout)
 
     protected fun nameSuffix(allLoadouts: Boolean = true, wholeFleet: Boolean = true) : String {
         var toReturn = ""

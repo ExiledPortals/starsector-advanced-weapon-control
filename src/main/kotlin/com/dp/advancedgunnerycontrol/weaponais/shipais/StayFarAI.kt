@@ -1,9 +1,14 @@
 package com.dp.advancedgunnerycontrol.weaponais.shipais
 
+import com.dp.advancedgunnerycontrol.weaponais.isEnemyOf
+import com.dp.advancedgunnerycontrol.weaponais.deploymentPoints
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.PointNavigator
+import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.DangerSource
+import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.dangerSourcesOf
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.evaluateDangerAtPoint
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.findSafePoint
 import com.dp.advancedgunnerycontrol.weaponais.shipais.utils.getInvertedCommands
+import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.combat.ShieldAPI
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.ShipCommand
@@ -19,17 +24,17 @@ import kotlin.math.sin
 
 class StayFarAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
     private val navigator = PointNavigator(ship)
-    private val intervalTracker = IntervalUtil(50f, 50f)
+    private val intervalTracker = IntervalUtil(SCAN_INTERVAL_SECONDS, SCAN_INTERVAL_SECONDS)
     private var point: Vector2f? = null
     private val vecToPoint
         get() = point?.minus(ship.location)
     private var currentDanger = 0f
     // arbitrary, small, number
-    private val maxDanger = ship.fleetMember.deploymentPointsCost / 20f
+    private val maxDanger = ship.deploymentPoints() / 20f
     // low value = more likely to move backwards
     private val goBackwardsDanger
         get(): Float {
-            val dp = ship.fleetMember.deploymentPointsCost
+            val dp = ship.deploymentPoints()
             val shieldTypeModifier = if(ship.shield?.type == ShieldAPI.ShieldType.OMNI || (ship.shield?.activeArc ?: 0f) >= 359f) 5f else 1f
             val hullLevelModifier = (ship.hullLevel + 0.1f)
             val facingModifier = point?.let { p ->
@@ -48,10 +53,10 @@ class StayFarAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
 
 
     override fun generateCommands(): List<ShipCommandWrapper> {
-        intervalTracker.advance(1f)
+        intervalTracker.advance(Global.getCombatEngine()?.elapsedInLastFrame ?: 0f)
         if(intervalTracker.intervalElapsed() || point == null){
             point = findSafePoint(ship)
-            val enemies = CombatUtils.getShipsWithinRange(ship.location, 3000f).filter { it.owner == 1 }
+            val enemies = dangerSourcesOf(CombatUtils.getShipsWithinRange(ship.location, 3000f).filter { isEnemyOf(ship, it) })
             currentDanger = evaluateDangerAtPoint(ship.location, enemies)
             shouldGoBackwards = (currentDanger > goBackwardsDanger) && isBackwardsSafer(enemies)
         }
@@ -74,8 +79,14 @@ class StayFarAI(ship: ShipAPI) : ShipCommandGenerator(ship) {
         return commandsToBlock
     }
 
-    private fun isBackwardsSafer(enemies: List<ShipAPI>): Boolean{
-        val vec = Vector2f(vecToPoint)
+    companion object {
+        private const val SCAN_INTERVAL_SECONDS = 0.8f
+    }
+
+    private fun isBackwardsSafer(enemies: List<DangerSource>): Boolean{
+        val toPoint = vecToPoint ?: return false
+        if (toPoint.lengthSquared() < 1f) return false
+        val vec = Vector2f(toPoint).normalise(null)
         vec.scale(1000f)
         return 0.8f * currentDanger > evaluateDangerAtPoint(ship.location + vec, enemies)
     }

@@ -1,10 +1,13 @@
 package com.dp.advancedgunnerycontrol.weaponais.shipais
 
-import com.dp.advancedgunnerycontrol.weaponais.getAverageArmor
-import com.dp.advancedgunnerycontrol.weaponais.getMaxArmor
+import com.dp.advancedgunnerycontrol.weaponais.NEUTRAL_OWNER
+import com.dp.advancedgunnerycontrol.weaponais.isEnemyOf
+import com.dp.advancedgunnerycontrol.weaponais.getTotalArmor
+import com.dp.advancedgunnerycontrol.weaponais.getMaxTotalArmor
 import com.fs.starfarer.api.combat.DamageType
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.ShipCommand
+import com.fs.starfarer.api.combat.ShipwideAIFlags.AIFlags
 import org.lazywizard.lazylib.combat.CombatUtils
 import org.lazywizard.lazylib.ext.minus
 import java.util.*
@@ -20,7 +23,6 @@ class VentShipAI(
     private var frameTracker = 0
     private var wasVenting = false
     private var shouldReevaluate = false
-    private var blockCommands = listOf<ShipCommand>()
 
     companion object {
         const val SCANNING_RANGE = 2000f
@@ -28,17 +30,16 @@ class VentShipAI(
     }
 
     private fun isSafeToVent(): Boolean {
-        // val nearbyEnemies = CombatUtils.getShipsWithinRange(ship.location, scanningRange).filterNotNull().filter { it.owner == 1 }
         val nearbyEnemiesAndAllies =
-            CombatUtils.getShipsWithinRange(ship.location, SCANNING_RANGE).filterNotNull().filter { it.owner != 100 }
-                .partition { it.owner == 1 }
+            CombatUtils.getShipsWithinRange(ship.location, SCANNING_RANGE).filterNotNull().filter { it.owner != NEUTRAL_OWNER }
+                .partition { isEnemyOf(ship, it) }
         val nearbyEnemies = nearbyEnemiesAndAllies.first
         val nearbyAllies = nearbyEnemiesAndAllies.second
         val enemyMissiles =
-            CombatUtils.getMissilesWithinRange(ship.location, SCANNING_RANGE).filterNotNull().filter { it.owner == 1 }
+            CombatUtils.getMissilesWithinRange(ship.location, SCANNING_RANGE).filterNotNull().filter { isEnemyOf(ship, it) }
         val armorGrid = ship.armorGrid ?: return false
-        val armor = getAverageArmor(armorGrid)
-        val armorIntegrity = (armor / getMaxArmor(armorGrid)) * ship.hullLevel
+        val armor = getTotalArmor(armorGrid)
+        val armorIntegrity = (armor / getMaxTotalArmor(armorGrid)) * ship.hullLevel
         val health = armorIntegrity * armor + ship.hitpoints
 
         var danger = 0f
@@ -73,13 +74,9 @@ class VentShipAI(
 
     override fun generateCommands(): List<ShipCommandWrapper> {
         shouldReevaluate = false
-        blockCommands = listOf()
         if (ship.fluxTracker?.isVenting == true) {
             wasVenting = true
-            if (aggressive) {
-                blockCommands = listOf(ShipCommand.ACCELERATE_BACKWARDS)
-                return listOf(ShipCommandWrapper(ShipCommand.ACCELERATE, ship.shipTarget?.location))
-            }
+            if (aggressive) holdGroundWhileVenting()
             return emptyList()
         }
 
@@ -103,6 +100,11 @@ class VentShipAI(
         return emptyList()
     }
 
+    private fun holdGroundWhileVenting() {
+        val ventTimeLeft = ship.fluxTracker?.timeToVent ?: return
+        ship.aiFlags?.setFlag(AIFlags.DO_NOT_BACK_OFF, ventTimeLeft)
+        ship.aiFlags?.setFlag(AIFlags.DO_NOT_BACK_OFF_EVEN_WHILE_VENTING, ventTimeLeft)
+    }
+
     override fun shouldReevaluate(): Boolean = shouldReevaluate
-    override fun blockCommands(): List<ShipCommand> = blockCommands
 }

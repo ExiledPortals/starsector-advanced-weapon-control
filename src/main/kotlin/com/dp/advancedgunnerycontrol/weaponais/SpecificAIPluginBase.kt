@@ -6,6 +6,7 @@ package com.dp.advancedgunnerycontrol.weaponais
 
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.typesandvalues.Values
+import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.combat.*
 import org.lazywizard.lazylib.combat.CombatUtils
 import org.lazywizard.lazylib.ext.minus
@@ -20,7 +21,6 @@ abstract class SpecificAIPluginBase(
 ) : AutofireAIPlugin {
     protected var solution: FiringSolution? = null
     private var lastTargetEntity: CombatEntityAPI? = null
-    private var forceOff = false
     private val weapon = baseAI.weapon
     private var weaponShouldFire = false
     private var currentTgtLeadAcc = 1.0f
@@ -54,6 +54,8 @@ abstract class SpecificAIPluginBase(
      */
     protected abstract fun isBaseAIOverwritable(): Boolean
 
+    protected abstract fun isBaseAITargetAlwaysRejected(): Boolean
+
     /**
      * perform checks to see if this AI is compatible with the weapon
      * if this returns false, the base AI will be used instead
@@ -67,7 +69,6 @@ abstract class SpecificAIPluginBase(
         determineTargetLeadingAccuracy(solution?.target, lastTargetEntity)
         lastTargetEntity = solution?.target
         solution = null
-        forceOff = false
         weaponShouldFire = false
     }
 
@@ -80,7 +81,7 @@ abstract class SpecificAIPluginBase(
     }
 
     protected fun advanceBaseAI(p0: Float): Boolean {
-        if (Settings.forceCustomAI() && isBaseAIOverwritable()) return false
+        if (isBaseAIOverwritable() && (Settings.forceCustomAI() || isBaseAITargetAlwaysRejected())) return false
         baseAI.advance(p0)
         val ship = baseAI.targetShip
         val missile = baseAI.targetMissile
@@ -94,41 +95,47 @@ abstract class SpecificAIPluginBase(
     }
 
     protected fun advanceWithCustomAI() {
-        var potentialTargets = calculateFiringSolutions(
-            getRelevantEntitiesWithinRange().filter { isHostile(it) }
+        var potentialTargets = (calculateFiringSolutions(
+            getRelevantEntitiesWithinRange().filter { isEngageable(it) }
         ).filter { isInRange(it.aimPoint, effectiveCollRadius(it.target)) } +
-                calculateFiringSolutions(getRelevenEntitiesOutOfRange().filter { isHostile(it) })
+                calculateFiringSolutions(getRelevenEntitiesOutOfRange().filter { isEngageable(it) })
+                ).filter { canAimAt(it) }
 
 
         val allies = getFriendlies()
 //        // TODO: It would be faster to get friendlies and foes in one go
         if (Settings.customAIFriendlyFireComplexity() >= 2) {
             // this is a deceptively expensive call (therefore locked behind opt-in setting)
-            potentialTargets = potentialTargets.filter { !isFriendlyFire(potentialTargets, allies, it.aimPoint) }
+            potentialTargets = potentialTargets.filter { !isFriendlyFire(allies, potentialTargets, it.aimPoint) }
         }
 
 
 
         solution = potentialTargets.minByOrNull { computeTargetPriority(it) }
 
-        computeIfShouldFire(potentialTargets, allies).let {
-            weaponShouldFire = it
-        }
+        weaponShouldFire = computeIfShouldFire(potentialTargets, allies) && !isWastedOnPhasedTarget(solution?.target)
+    }
+
+    private fun isEngageable(entity: CombatEntityAPI): Boolean {
+        if (!isHostile(entity, weapon.ship)) return false
+        if (entity is ShipAPI && (!entity.isTargetable || entity.isShuttlePod)) return false
+        if (weapon.ship.isDrone) return true
+        return Global.getCombatEngine()?.getFogOfWar(weapon.ship.owner)?.isVisible(entity) != false
+    }
+
+    private fun isWastedOnPhasedTarget(target: CombatEntityAPI?): Boolean {
+        if ((target as? ShipAPI)?.isPhased != true) return false
+        return weapon.usesAmmo() || weapon.cooldown >= LONG_COOLDOWN_SECONDS
     }
 
     protected open fun getFriendlies(): List<FiringSolution> {
-//        return calculateFiringSolutions(
-//            CombatUtils.getShipsWithinRange(weapon.location, weapon.range).filter { it != weapon.ship }.filter {
-//                (it.isAlly || (it.owner == 0) || (it.owner == 100 && shouldConsiderNeutralsAsFriendlies())) && !it.isFighter
-//            }).filter {
-//            isInRange(it.aimPoint, effectiveCollRadius(it.target) * Settings.customAIFriendlyFireCaution())
-//                    && isWithinArc(it.aimPoint, effectiveCollRadius(it.target) * Settings.customAIFriendlyFireCaution())
-//        }
 
         val allies = CombatUtils.getShipsWithinRange(weapon.location, weapon.range + 500f).filter { it != weapon.ship }.filter {
-            (it.isAlly || (it.owner == 0) || (it.owner == 100 && shouldConsiderNeutralsAsFriendlies())) && !it.isFighter
+            (it.owner == weapon.ship.owner || (it.owner == NEUTRAL_OWNER && shouldConsiderNeutralsAsFriendlies())) && !it.isFighter
         }.filter { // prevent weapons from worrying about friendly fire against modules of the own ship
-            (it.parentStation != weapon.ship) && (it.childModulesCopy?.contains(weapon.ship) != true)
+            val ownStation = weapon.ship.parentStation
+            (it.parentStation != weapon.ship) && (it.childModulesCopy?.contains(weapon.ship) != true) &&
+                    (ownStation == null || it.parentStation != ownStation)
         }
 
         return calculateFiringSolutions(allies).filter { isInRange(it.aimPoint, effectiveCollRadius(it.target) * Settings.customAIFriendlyFireCaution()) }
@@ -160,7 +167,6 @@ abstract class SpecificAIPluginBase(
 
     override fun forceOff() {
         baseAI.forceOff()
-        forceOff = true
     }
 
     override fun getTarget(): Vector2f? {
@@ -212,11 +218,10 @@ abstract class SpecificAIPluginBase(
         return solution?.target as? MissileAPI
     }
 
-    protected fun isWithinArc(entity: CombatEntityAPI): Boolean {
+    private fun canAimAt(solution: FiringSolution): Boolean {
         if (!isAimable(weapon)) return true
-        return isWithinArc(entity.location, effectiveCollRadius(entity))
+        return isWithinArc(solution.aimPoint, effectiveCollRadius(solution.target))
     }
-
     protected fun isWithinArc(position: Vector2f, radius: Float): Boolean {
         // Note: This is using an approximated angle, which should be fine as angles should be rather small
         return weapon.distanceFromArc(position) <=
@@ -238,7 +243,7 @@ abstract class SpecificAIPluginBase(
         if(spread < Settings.useConeFFForSpreadOver()){
             return friendlies.any {firingSol ->
                 val colRad = effectiveCollRadius(firingSol.target) * Settings.customAIFriendlyFireCaution()
-                val isCloserThanTgt = solution?.aimPoint?.let { tp ->
+                val isCloserThanTgt = (aimPoint ?: solution?.aimPoint)?.let { tp ->
                     linearDistanceFromWeapon(
                         firingSol.aimPoint,
                         weapon
@@ -261,52 +266,6 @@ abstract class SpecificAIPluginBase(
             return friendlyExposure * Settings.customAIFriendlyFireCaution() > enemyExposure * 0.05f
         }
     }
-
-    protected fun friendliesInDangerZone(friendlies: List<FiringSolution>, aimPoint: Vector2f? = null):
-            List<FiringSolution> {
-
-        val ap = aimPoint ?: (vectorFromAngleDeg(weapon.currAngle) + weapon.location)
-
-        fun filterPred(firingSol: FiringSolution): Boolean{
-            val colRad = effectiveCollRadius(firingSol.target) * Settings.customAIFriendlyFireCaution()
-            val isCloserThanTgt = solution?.aimPoint?.let { tp ->
-                linearDistanceFromWeapon(
-                    firingSol.aimPoint,
-                    weapon
-                ) < linearDistanceFromWeapon(tp, weapon)
-            } ?: true
-
-            val spread = weapon.getMaxSpreadForNextBurst()
-
-            //if(spread < 5f){
-                return determineIfShotWillHit(
-                    firingSol.aimPoint,
-                    colRad,
-                    weapon,
-                    aimPoint
-                ) && isCloserThanTgt
-            //}
-//            else{
-//                val enemyPos = solution?.aimPoint ?: return false
-//                val enemyColRad = effectiveCollRadius(firingSol.target)
-//                if(isCloserThanTgt){
-//                    val friendlyExposure = computeWeaponConeExposureRad(weapon.location, ap, spread, firingSol.aimPoint, colRad + 100f)
-//                    val enemyExposure = computeWeaponConeExposureRadWithEclipsingEntity(weapon.location, ap, spread, enemyPos, enemyColRad, firingSol.aimPoint, colRad)
-//                    return enemyExposure * 0.05f < friendlyExposure * Settings.customAIFriendlyFireCaution()
-//                }else{
-//                    val friendlyExposure = computeWeaponConeExposureRadWithEclipsingEntity(weapon.location, ap, spread, firingSol.aimPoint, colRad + 30f, enemyPos, enemyColRad)
-//                    val enemyExposure = computeWeaponConeExposureRad(weapon.location, ap, spread, enemyPos, enemyColRad)
-//                    return enemyExposure * 0.1f < friendlyExposure * Settings.customAIFriendlyFireCaution()
-//                }
-//            }
-        }
-
-
-        return friendlies.filter { firingSol ->
-            filterPred(firingSol)
-        }
-    }
-
     protected open fun computeIfShouldFire(potentialTargets: List<FiringSolution>, friendlies: List<FiringSolution>): Boolean {
         if (!isAimable(weapon)) {
             return potentialTargets.isNotEmpty()
@@ -325,12 +284,6 @@ abstract class SpecificAIPluginBase(
 
         return false
     }
-
-    protected fun computePointCurrentlyAimedAt(): Vector2f {
-        val ship = weapon.ship ?: return Vector2f(0f, 0f)
-        return (vectorFromAngleDeg(weapon.currAngle) times_ weapon.range) + ship.location
-    }
-
     /**
      * @brief compute a priority number for a target based on lin/angular distance, whether it's the ship target etc
      * @return low (>=0) number for high priority targets, high number for low priority targets
@@ -364,7 +317,8 @@ abstract class SpecificAIPluginBase(
     }
 
     companion object {
-        protected val aimingToleranceFactor = 1.0f * Settings.customAITriggerHappiness()
-        protected val aimingToleranceFlat = 10f * Settings.customAITriggerHappiness()
+        private const val LONG_COOLDOWN_SECONDS = 5f
+        protected val aimingToleranceFactor: Float get() = 1.0f * Settings.customAITriggerHappiness()
+        protected val aimingToleranceFlat: Float get() = 10f * Settings.customAITriggerHappiness()
     }
 }

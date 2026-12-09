@@ -1,6 +1,9 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen
 
 import com.dp.advancedgunnerycontrol.combatgui.agccombatgui.AGCCombatGui
+import com.dp.advancedgunnerycontrol.gui.NewGuiFallback
+import com.dp.advancedgunnerycontrol.gui.gunnerywindow.CoreGunneryWindow
+import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.WeaponGroupDialogHandler
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.utils.getChildren
 import com.dp.advancedgunnerycontrol.utils.hasMethodNamed
@@ -8,6 +11,7 @@ import com.dp.advancedgunnerycontrol.utils.invokeMethodByName
 import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.campaign.CoreUITabId
 import com.fs.starfarer.api.combat.ShipAPI
+import com.fs.starfarer.api.combat.ShipVariantAPI
 import com.fs.starfarer.api.ui.UIPanelAPI
 import com.fs.starfarer.campaign.CampaignState
 import com.fs.state.AppDriver
@@ -26,27 +30,52 @@ class RefitScreenHandler {
 
 
     private var gui: RefitScreenPanel? = null
+    private var gunneryWindow: CoreGunneryWindow? = null
     private var buttonHolder: ButtonHolderPanel? = null
     private val moduleManager = ModuleIdManager()
+    private val weaponGroupDialogHandler = WeaponGroupDialogHandler()
     fun advance(amount: Float){
         if(!Settings.enableRefitScreenIntegration()) return
 
         if(!isRefit){
-            buttonHolder?.close()
-            buttonHolder = null
+            closeGunneryWindow()
+            closeClassicButton()
+            weaponGroupDialogHandler.release()
             return
         }
 
-        if(buttonHolder == null){
-            buttonHolder = createButtonHolder()
-        }
-
-        getShip()?.let {
+        val core = getCore()
+        val ship = core?.let { getRefitPanel(it) }?.let { getShip(it, false) }
+        ship?.let {
             moduleManager.update(it)
         }
 
+        if(NewGuiFallback.isActive){
+            NewGuiFallback.guarded("refit screen"){
+                closeClassicButton()
+                weaponGroupDialogHandler.advance(amount, core, ship)
+            }
+        }else{
+            NewGuiFallback.guarded("refit screen cleanup"){
+                closeGunneryWindow()
+                weaponGroupDialogHandler.abandon()
+            }
+            advanceClassicButton(amount)
+        }
+    }
+
+    private fun advanceClassicButton(amount: Float){
+        if(buttonHolder == null){
+            buttonHolder = createButtonHolder()
+        }
         // the button holder takes care of opening/closing the GUI via button or hotkey
         buttonHolder?.advance(amount)
+    }
+
+    private fun closeClassicButton(){
+        closeGUI()
+        buttonHolder?.close()
+        buttonHolder = null
     }
 
     private fun openGUI(){
@@ -64,6 +93,26 @@ class RefitScreenHandler {
         }
     }
 
+    fun toggleGunneryWindow(): Boolean {
+        if(!Settings.enableRefitScreenIntegration() || !isRefit) return false
+        if(gunneryWindow != null){
+            closeGunneryWindow()
+            return true
+        }
+        val core = getCore() ?: return false
+        val refitPanel = getRefitPanel(core)
+        val refitMember = refitPanel?.let { getShip(it, false) }?.fleetMember
+        val workingVariant = refitPanel?.let { getCurrentVariant(it) }
+            ?.takeIf { it.hullSpec?.hullId == refitMember?.variant?.hullSpec?.hullId }
+        gunneryWindow = CoreGunneryWindow(core, refitMember, workingVariant, ::closeGunneryWindow)
+        return true
+    }
+
+    private fun closeGunneryWindow(){
+        gunneryWindow?.close()
+        gunneryWindow = null
+    }
+
     private fun getRefitPanel(core: UIPanelAPI): UIPanelAPI?{
         val panel1 = core.getChildren().find { hasMethodNamed(it, "setBorderInsetLeft", "getRefitPanel, panel1") } as? UIPanelAPI ?: return null
         val panel2 = panel1.getChildren().find { hasMethodNamed(it, "goBackToParentIfNeeded", "getRefitPanel, panel2") } as? UIPanelAPI ?: return null
@@ -73,17 +122,16 @@ class RefitScreenHandler {
         return refitPanel
     }
 
+    private fun getCurrentVariant(refitPanel: UIPanelAPI): ShipVariantAPI? {
+        val shipDisplay = invokeMethodByName("getShipDisplay", refitPanel, narrativeContext = "getCurrentVariant, getting ship display") ?: return null
+        return invokeMethodByName("getCurrentVariant", shipDisplay, narrativeContext = "getCurrentVariant, getting the working variant") as? ShipVariantAPI
+    }
+
     private fun getShip(refitPanel: UIPanelAPI, sync: Boolean = true): ShipAPI?{
         val shipDisplay = invokeMethodByName("getShipDisplay", refitPanel, narrativeContext = "GetShip, getting ship display") as? UIPanelAPI ?: return null
         if(sync) invokeMethodByName("syncWithCurrentVariant", refitPanel, narrativeContext = "GetShip, syncing, not so important.")
         val ship =  invokeMethodByName("getShip", shipDisplay, narrativeContext = "GetShip, getting ship from ShipDisplay") as? ShipAPI
         return ship
-    }
-
-    private fun getShip(): ShipAPI?{
-        val core = getCore() ?: return null
-        val refitPanel = getRefitPanel(core) ?: return null
-        return getShip(refitPanel, false)
     }
 
     private fun createGUI(): RefitScreenPanel?{
