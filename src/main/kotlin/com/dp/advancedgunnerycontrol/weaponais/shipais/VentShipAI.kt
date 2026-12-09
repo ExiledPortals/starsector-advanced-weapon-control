@@ -7,6 +7,7 @@ import com.dp.advancedgunnerycontrol.weaponais.getMaxTotalArmor
 import com.fs.starfarer.api.combat.DamageType
 import com.fs.starfarer.api.combat.ShipAPI
 import com.fs.starfarer.api.combat.ShipCommand
+import com.fs.starfarer.api.combat.ShipwideAIFlags.AIFlags
 import org.lazywizard.lazylib.combat.CombatUtils
 import org.lazywizard.lazylib.ext.minus
 import java.util.*
@@ -22,7 +23,6 @@ class VentShipAI(
     private var frameTracker = 0
     private var wasVenting = false
     private var shouldReevaluate = false
-    private var blockCommands = listOf<ShipCommand>()
 
     companion object {
         const val SCANNING_RANGE = 2000f
@@ -74,13 +74,9 @@ class VentShipAI(
 
     override fun generateCommands(): List<ShipCommandWrapper> {
         shouldReevaluate = false
-        blockCommands = listOf()
         if (ship.fluxTracker?.isVenting == true) {
             wasVenting = true
-            if (aggressive) {
-                blockCommands = listOf(ShipCommand.ACCELERATE_BACKWARDS)
-                return listOf(ShipCommandWrapper(ShipCommand.ACCELERATE, ship.shipTarget?.location))
-            }
+            if (aggressive) holdGroundWhileVenting()
             return emptyList()
         }
 
@@ -104,6 +100,11 @@ class VentShipAI(
         return emptyList()
     }
 
+    private fun holdGroundWhileVenting() {
+        val ventTimeLeft = ship.fluxTracker?.timeToVent ?: return
+        ship.aiFlags?.setFlag(AIFlags.DO_NOT_BACK_OFF, ventTimeLeft)
+        ship.aiFlags?.setFlag(AIFlags.DO_NOT_BACK_OFF_EVEN_WHILE_VENTING, ventTimeLeft)
+    }
+
     override fun shouldReevaluate(): Boolean = shouldReevaluate
-    override fun blockCommands(): List<ShipCommand> = blockCommands
 }
