@@ -16,8 +16,8 @@ enum class ShipModes(
 ) {
     DEFAULT("DEFAULT", { "Overwrites all other ship modes and forces default ship AI. Use to quickly turn off all ship mode tags." }),
     FORCE_AUTOFIRE("ForceAF", {
-        "Forces autofire for all weapon groups. Use this to make ships obey all modes literally (99% of the time)." +
-                "\nUse with caution and make sure to combine with HoldFire-suffixes to prevent the ship from fluxing out."
+        "Forces autofire for all weapon groups, so tags choose the targets of every group." +
+                "\nUse with caution and make sure to combine with Hold(Flx>N%) to prevent the ship from fluxing out."
     }, ::AutofireShipAI),
     SHIELDS_OFF("LowShields", {
         "Force turn off the shield when ship flux exceeds ${percent(Settings.shieldsOffThreshold())}. " +
@@ -42,12 +42,12 @@ enum class ShipModes(
     }, { ShieldsUpAI(it, 0.9f) }),
     SPAM_SYSTEM("SpamSystem", { "Ship will always use the ship system when available." }, ::SpamSystemAI),
     CHARGE("Charge", {
-        "If the ship has a target it will accelerate towards it until all weapons are in range." +
+        "If the ship targets an enemy, it will accelerate towards it while facing it, until all non-PD weapons are in range." +
                 "\nCaution! Might cause suicidal behavior!"
     }, ::ChargeShipAI),
     SHIELDS_UP_PLUS("ShieldsUp+", { "Like shields up, but until 100% flux." }, { ShieldsUpAI(it, 1.1f) }),
     STAY_AWAY("StayAway", {
-        "Will move away backwards from enemies that get too close.\n" +
+        "Will move away backwards from its target enemy when it gets too close.\n" +
                 "Will try to keep the longest range weapon/fighter in range, but keep a distance of at least 1500."
     }, ::StayAwayAI),
     FAR_AWAY("FarAway", {

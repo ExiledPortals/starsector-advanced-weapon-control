@@ -24,7 +24,7 @@ fix: CnsrvPDAmmo and Opportunist block each other in either order
 fix: AvoidDebris now also avoids asteroids, no matter who picked the target
 fix: BlockBeams targets enemies beaming this ship even when the vanilla AI already has a target
 fix: Range measures to the edge of the target, like weapon range
-fix: LowRoF(N%) reduces the rate of fire by N% instead of more, counts time without a target, and its tooltip shows the actual factor
+fix: LowRoF(200%) now fires half as often instead of a third as often, LowRoF counts time without a target, and its tooltip shows the actual factor
 fix: Overloaded only fires if the target stays overloaded/venting until the shot lands
 fix: ship modes can be turned off again (DEFAULT) and no longer stack
 fix: ship modes no longer cancel each other's movement (e.g. Charge and StayAway)

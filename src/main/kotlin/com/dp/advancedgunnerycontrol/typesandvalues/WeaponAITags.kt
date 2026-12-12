@@ -68,11 +68,11 @@ private fun tag(
     describe: () -> String
 ) = NamedTag(name, category, requirement, build, describe)
 
-private val priorityBoilerplateText get() = "\nIncreases priority by a factor of ${Settings.prioXModifier()} (adjustable in Settigs.editme)." +
+private val priorityBoilerplateText get() = "\nIncreases priority by a factor of ${Settings.prioXModifier()} (adjustable in Settings.editme)." +
         "\nCombine multiple Prio-tags to de-prioritize everything else."
 
 private val fighterShieldsText get() =
-    "Shields of fighters will ${mapBooleanToSpecificString(Settings.ignoreFighterShields(), "", "not")} be ignored (configurable in settings)"
+    "Shields of fighters will ${mapBooleanToSpecificString(Settings.ignoreFighterShields(), "", "not ")}be ignored (configurable in settings)"
 
 val namedTags: List<NamedTag> = listOf(
     tag("PD", TagCategory.TARGET, TagRequirement.PD, { PDTag(it) }) { "Restricts targeting to fighters and missiles." },
@@ -114,7 +114,8 @@ val namedTags: List<NamedTag> = listOf(
                 "\nNo targeting restrictions."
     },
     tag("Opportunist", TagCategory.FIRE, build = { OpportunistTag(it) }) {
-        "Weapon will be much more hesitant to fire and won't target missiles or fighters. Use for e.g. limited ammo weapons."
+        "Weapon will be much more hesitant to fire and won't target missiles or fighters. Use for e.g. limited ammo weapons." +
+                "\nDoesn't fire while enableCustomAI is off."
     },
     tag("AvoidDebris", TagCategory.FIRE, build = { AvoidDebrisTag(it) }) {
         "Weapon will not fire when the shot is blocked by wrecks or asteroids."
@@ -137,7 +138,7 @@ val namedTags: List<NamedTag> = listOf(
                 "\nNo targeting restrictions."
     },
     tag("TargetPhase", TagCategory.PHASE, build = { TargetPhaseTag(it) }) {
-        "Weapon will prioritize phase-ships. Does not care if the ship is currently phased or not." +
+        "Weapon will prioritize phase-ships. Ammo weapons and weapons with long cooldowns hold fire while the target is phased." +
                 "\nUseful for rapid-fire or beam weapons to keep up pressure on enemy phase coils." +
                 "\nNo targeting restrictions."
     },
@@ -176,7 +177,8 @@ val namedTags: List<NamedTag> = listOf(
         "Will shoot at enemies that are shooting this ship with beams, even when out of range. Intended mainly for the SVC Ink Spitter gun."
     },
     tag("CustomAI", TagCategory.OTHER, build = { CustomAITag(it) }) {
-        "This tag does nothing but prevent the vanilla AI from doing anything. I use this for devastators to prevent vanilla jank."
+        "This tag does nothing but prevent the vanilla AI from doing anything. I use this for devastators to prevent vanilla jank." +
+                "\nDoesn't fire while enableCustomAI is off."
     },
     tag("PrioDense", TagCategory.PRIORITY, build = { PrioritizeDense(it) }) {
         "Prioritize target rich areas. Weapon will prioritize shooting at targets that are big and/or have lots of other targets nearby. Good for AoE weapons."
@@ -211,7 +213,8 @@ val thresholdTags = listOf(
                 "\nNote: This will not circumvent targeting restrictions, only firing restrictions."
     },
     ThresholdTag(rofRegex, "LowRoF(N%)", TagRequirement.NONE, ::ReduceRoFTag) {
-        "Reduces the rate of fire of the weapon by a factor of $it. E.g. LowRoF(200%) makes the weapon shot half as often."
+        "Reduces the rate of fire of the weapon by a factor of $it. E.g. LowRoF(200%) makes the weapon shoot half as often." +
+                "\nDoesn't fire while enableCustomAI is off."
     }
 )
 
