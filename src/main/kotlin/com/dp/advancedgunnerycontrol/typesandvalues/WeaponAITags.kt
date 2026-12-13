@@ -74,6 +74,9 @@ private val priorityBoilerplateText get() = "\nIncreases priority by a factor of
 private val fighterShieldsText get() =
     "Shields of fighters will ${mapBooleanToSpecificString(Settings.ignoreFighterShields(), "", "not ")}be ignored (configurable in settings)"
 
+private val customAIOffText get() =
+    mapBooleanToSpecificString(Settings.enableCustomAI(), "", "\nWeapon won't fire while the custom AI is off in settings.")
+
 val namedTags: List<NamedTag> = listOf(
     tag("PD", TagCategory.TARGET, TagRequirement.PD, { PDTag(it) }) { "Restricts targeting to fighters and missiles." },
     tag("PrioritisePD", TagCategory.TARGET, build = { PrioritisePDTag(it, Settings.prioXModifier()) }) {
@@ -114,8 +117,7 @@ val namedTags: List<NamedTag> = listOf(
                 "\nNo targeting restrictions."
     },
     tag("Opportunist", TagCategory.FIRE, build = { OpportunistTag(it) }) {
-        "Weapon will be much more hesitant to fire and won't target missiles or fighters. Use for e.g. limited ammo weapons." +
-                "\nDoesn't fire while enableCustomAI is off."
+        "Weapon will be much more hesitant to fire and won't target missiles or fighters. Use for e.g. limited ammo weapons." + customAIOffText
     },
     tag("AvoidDebris", TagCategory.FIRE, build = { AvoidDebrisTag(it) }) {
         "Weapon will not fire when the shot is blocked by wrecks or asteroids."
@@ -177,8 +179,7 @@ val namedTags: List<NamedTag> = listOf(
         "Will shoot at enemies that are shooting this ship with beams, even when out of range. Intended mainly for the SVC Ink Spitter gun."
     },
     tag("CustomAI", TagCategory.OTHER, build = { CustomAITag(it) }) {
-        "This tag does nothing but prevent the vanilla AI from doing anything. I use this for devastators to prevent vanilla jank." +
-                "\nDoesn't fire while enableCustomAI is off."
+        "This tag does nothing but prevent the vanilla AI from doing anything. I use this for devastators to prevent vanilla jank." + customAIOffText
     },
     tag("PrioDense", TagCategory.PRIORITY, build = { PrioritizeDense(it) }) {
         "Prioritize target rich areas. Weapon will prioritize shooting at targets that are big and/or have lots of other targets nearby. Good for AoE weapons."
@@ -213,8 +214,7 @@ val thresholdTags = listOf(
                 "\nNote: This will not circumvent targeting restrictions, only firing restrictions."
     },
     ThresholdTag(rofRegex, "LowRoF(N%)", TagRequirement.NONE, ::ReduceRoFTag) {
-        "Reduces the rate of fire of the weapon by a factor of $it. E.g. LowRoF(200%) makes the weapon shoot half as often." +
-                "\nDoesn't fire while enableCustomAI is off."
+        "Reduces the rate of fire of the weapon by a factor of $it. E.g. LowRoF(200%) makes the weapon shoot half as often." + customAIOffText
     }
 )
 

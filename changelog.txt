@@ -1,5 +1,13 @@
 === For Starsector 0.98a ===
 
+- 1.22.1
+fix: TargetPhase tooltip says ammo weapons and weapons with long cooldowns hold fire while the target is phased
+fix: Charge tooltip says the ship only closes in on an enemy target while facing it, until all non-PD weapons are in range
+fix: ForceAF ship mode tooltip says it makes tags choose the targets of every group, and suggests combining it with Hold(Flx>N%)
+fix: StayAway tooltip says the ship backs away from its target enemy
+fix: while the custom AI is off in settings, the CustomAI, Opportunist and LowRoF tooltips say the weapon won't fire
+fix: typos in the Prio tag, LowRoF and fighter shield tooltips
+
 - 1.22.0: Bugfix Edition
 note: compatible with Starsector 0.98.5a-RC10
 feat: ship modes no longer replace the ship AI. They now give and block commands right after the ship AI each frame, so the game and other mods always see the real ship AI

@@ -7,8 +7,8 @@
     {
         "major":1,
         "minor":22,
-        "patch":0
+        "patch":1
     },
-    "directDownloadURL": "https://github.com/ExiledPortals/starsector-advanced-weapon-control/releases/download/1.22.0/AdvancedGunneryControl-1.22.0.zip",
+    "directDownloadURL": "https://github.com/ExiledPortals/starsector-advanced-weapon-control/releases/download/1.22.1/AdvancedGunneryControl-1.22.1.zip",
     "changelogURL": "https://raw.githubusercontent.com/ExiledPortals/starsector-advanced-weapon-control/master/changelog.txt"
 }
