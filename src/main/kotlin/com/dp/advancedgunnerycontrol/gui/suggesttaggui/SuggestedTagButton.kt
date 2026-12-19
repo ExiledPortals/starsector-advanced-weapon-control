@@ -1,6 +1,6 @@
 package com.dp.advancedgunnerycontrol.gui.suggesttaggui
 
-import com.dp.advancedgunnerycontrol.gui.AGCGUI
+import com.dp.advancedgunnerycontrol.gui.styledTooltip
 import com.dp.advancedgunnerycontrol.gui.ButtonBase
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.typesandvalues.TagListView
@@ -28,7 +28,7 @@ class SuggestedTagButton(private val weaponId: String, tag: String, button: Butt
                     3f
                 )))
                 tooltip.addTooltipToPrevious(
-                    AGCGUI.makeTooltip(getTagTooltip(tag)),
+                    styledTooltip { getTagTooltip(tag) },
                     TooltipMakerAPI.TooltipLocation.BELOW
                 )
                 if(getSuggestedModesForWeaponId(weaponId).contains(tag)){

@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.gui.GUIShower
 import com.dp.advancedgunnerycontrol.gui.GameCompatibilityCheck
 import com.dp.advancedgunnerycontrol.settings.LunaSettingHandler
@@ -15,6 +16,7 @@ class WeaponControlBasePlugin : BaseModPlugin() {
 
     override fun onApplicationLoad() {
         super.onApplicationLoad()
+        Translation.load()
         Settings.loadSettings()
         logSettings()
         GameCompatibilityCheck.logProblems()

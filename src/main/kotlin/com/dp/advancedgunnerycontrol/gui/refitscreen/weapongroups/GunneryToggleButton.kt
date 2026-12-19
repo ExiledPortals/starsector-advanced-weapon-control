@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin
 import com.fs.starfarer.api.ui.Alignment
@@ -35,7 +36,7 @@ class GunneryToggleButton(private val innerPanel: UIPanelAPI, private val onPres
         val element = newPanel.createUIElement(BUTTON_WIDTH, BUTTON_HEIGHT, false)
         element.setButtonFontOrbitron20()
         val newButton = element.addButton(
-            if (isExpanded) "Collapse" else "Gunnery",
+            Translation.plainText(if (isExpanded) "refit.toggle.collapse" else "refit.toggle.gunnery"),
             "gunnery",
             Misc.getBasePlayerColor(),
             Misc.getDarkPlayerColor(),

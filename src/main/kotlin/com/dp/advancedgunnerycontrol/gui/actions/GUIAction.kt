@@ -3,6 +3,7 @@ package com.dp.advancedgunnerycontrol.gui.actions
 import com.dp.advancedgunnerycontrol.settings.Loadouts
 import com.dp.advancedgunnerycontrol.gui.AGCGUI
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.combat.ShipVariantAPI
@@ -19,12 +20,12 @@ abstract class GUIAction(protected var attributes: GUIAttributes) {
 
     open fun getShortcut(): Int? = null
 
-    protected val wholeFleetKey = "[Shift]"
-    protected val allLoadoutsKey = "[Ctrl]"
-    protected val fleetBoilerplateText = "Hold $wholeFleetKey to affect entire fleet."
-    protected val loadoutBoilerplateText = "Hold $allLoadoutsKey to affect all loadouts."
-    protected val modifiersBoilerplateText = "Affects current ship and current loadout." +
-            "\n$loadoutBoilerplateText" + "\n$fleetBoilerplateText"
+    protected val wholeFleetKey get() = Translation.text("action.key.wholeFleet")
+    protected val fleetBoilerplateText get() = Translation.text("action.holdForWholeFleet", "key" to wholeFleetKey)
+    protected val loadoutBoilerplateText get() =
+        Translation.text("action.holdForAllLoadouts", "key" to Translation.text("action.key.allLoadouts"))
+    protected val modifiersBoilerplateText get() =
+        Translation.lines(Translation.text("action.affectsCurrent"), loadoutBoilerplateText, fleetBoilerplateText)
 
     companion object{
         fun isAllLoadoutsKeyHeld(): Boolean {
@@ -74,8 +75,8 @@ abstract class GUIAction(protected var attributes: GUIAttributes) {
 
     protected fun nameSuffix(allLoadouts: Boolean = true, wholeFleet: Boolean = true) : String {
         var toReturn = ""
-        if(isAllLoadoutsKeyHeld() && allLoadouts) toReturn += " for all loadouts"
-        if(isWholeFleetKeyHeld() && wholeFleet) toReturn += " for entire fleet"
+        if(isAllLoadoutsKeyHeld() && allLoadouts) toReturn += Translation.text("action.suffix.allLoadouts")
+        if(isWholeFleetKeyHeld() && wholeFleet) toReturn += Translation.text("action.suffix.wholeFleet")
         return toReturn
     }
 }

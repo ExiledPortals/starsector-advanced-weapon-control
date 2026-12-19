@@ -1,6 +1,7 @@
 package com.dp.advancedgunnerycontrol.gui.actions
 
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.utils.ShipModeStorage
 import com.dp.advancedgunnerycontrol.utils.loadPersistentTags
@@ -19,15 +20,18 @@ class CopyToSameVariantAction(attributes: GUIAttributes) : GUIAction(attributes)
     }
 
     override fun getTooltip(): String {
-        return "This will override the modes for all other ships with the same " +
-                "hull and variant name with the modes set for the current ship.\n" +
-                "This is useful if you used auto-fit to set up multiple identical ships." +
-                "\n$loadoutBoilerplateText" +
-                "\nHold $wholeFleetKey to instead copy to all ships of the same hull type." +
-                "\nWith tag storage mode WeaponCompositionGlobal, tags are already shared, so only ship modes are copied."
+        return Translation.lines(
+            Translation.text("action.copyToVariant.tooltip"),
+            loadoutBoilerplateText,
+            Translation.text("action.copyToVariant.holdForHull", "key" to wholeFleetKey),
+            Translation.text("action.copyToVariant.globalStorage")
+        )
     }
 
-    override fun getName(): String = "Copy to other ships of same variant" + nameSuffix(wholeFleet = false) + if(isWholeFleetKeyHeld()) " (same hull type)" else ""
+    override fun getName(): String {
+        val hullSuffix = if (isWholeFleetKeyHeld()) Translation.text("action.copyToVariant.sameHullSuffix") else ""
+        return Translation.text("action.copyToVariant.name") + nameSuffix(wholeFleet = false) + hullSuffix
+    }
 
     private fun applyModesToSameVariantShips(ship: FleetMemberAPI, storageIndex: Int) {
         Global.getSector().playerFleet.membersWithFightersCopy.filter { !it.isFighterWing && it != ship }

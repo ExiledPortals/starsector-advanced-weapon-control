@@ -43,7 +43,7 @@ class TagButton(var ship: FleetMemberAPI, var group: Int, tag: String, button: B
                     )
                 )
                 tooltip.addTooltipToPrevious(
-                    AGCGUI.makeTooltip(getTagTooltip(it)),
+                    styledTooltip { getTagTooltip(it) },
                     TooltipMakerAPI.TooltipLocation.BELOW
                 )
                 if (loadPersistentTags(ship.id, ship, group, AGCGUI.storageIndex).contains(it)) {

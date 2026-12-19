@@ -1,9 +1,8 @@
 package com.dp.advancedgunnerycontrol.gui
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.fs.starfarer.api.Global
-
-private const val FALLBACK_MESSAGE = "Gunnery UI failed to load. Using the old one."
 
 object NewGuiFallback {
     private var failed = false
@@ -46,6 +45,6 @@ object NewGuiFallback {
         if (failed) return
         failed = true
         Global.getLogger(NewGuiFallback::class.java).error("The new gunnery UI failed in $where. Using the old UI.", cause)
-        Global.getSector()?.campaignUI?.addMessage(FALLBACK_MESSAGE)
+        Global.getSector()?.campaignUI?.addMessage(Translation.plainText("gui.newUiFailed"))
     }
 }

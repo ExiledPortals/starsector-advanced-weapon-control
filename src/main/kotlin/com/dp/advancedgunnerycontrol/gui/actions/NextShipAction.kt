@@ -1,6 +1,7 @@
 package com.dp.advancedgunnerycontrol.gui.actions
 
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.fs.starfarer.api.Global
 import org.lwjgl.input.Keyboard
 
@@ -25,10 +26,10 @@ class NextShipAction(attributes: GUIAttributes) : GUIAction(attributes) {
     }
 
     override fun getTooltip(): String {
-        return "Select the next ship in your fleet. Hold $wholeFleetKey to select previous ship instead"
+        return Translation.text("action.nextShip.tooltip", "key" to wholeFleetKey)
     }
 
-    override fun getName(): String = if(isWholeFleetKeyHeld()) "Previous Ship" else "Next Ship"
+    override fun getName(): String = Translation.text(if (isWholeFleetKeyHeld()) "action.previousShip.name" else "action.nextShip.name")
 
     override fun getShortcut(): Int = Keyboard.KEY_TAB
 }

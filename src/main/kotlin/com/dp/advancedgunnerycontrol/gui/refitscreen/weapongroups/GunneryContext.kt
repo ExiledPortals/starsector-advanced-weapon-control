@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.gui.groupWeaponSummary
 import com.dp.advancedgunnerycontrol.typesandvalues.Values
 import com.dp.advancedgunnerycontrol.typesandvalues.defaultShipMode
@@ -50,12 +51,12 @@ class GunneryContext(val shipId: String, val member: FleetMemberAPI, val variant
     }
 
     fun unavailableReason(groupIndex: Int, tag: String): String? {
-        if (shouldTagBeDisabled(groupIndex, variant, tag)) return "Can't be used with this group's weapons"
+        if (shouldTagBeDisabled(groupIndex, variant, tag)) return Translation.text("tag.unusableByGroup")
         return isIncompatibleWithExistingTags(tag, tagsOf(groupIndex)).reason
     }
 
     fun fireModeText(groupIndex: Int): String {
-        return if (groupSpec(groupIndex)?.type == WeaponGroupType.ALTERNATING) "Alternating" else "Linked"
+        return if (groupSpec(groupIndex)?.type == WeaponGroupType.ALTERNATING) Translation.plainText("group.fireMode.alternating") else Translation.plainText("group.fireMode.linked")
     }
 
     fun toggleFireMode(groupIndex: Int) {

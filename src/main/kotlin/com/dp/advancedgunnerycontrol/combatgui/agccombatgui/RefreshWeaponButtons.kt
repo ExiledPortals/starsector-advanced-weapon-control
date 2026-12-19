@@ -1,5 +1,7 @@
 package com.dp.advancedgunnerycontrol.combatgui.agccombatgui
 
+import com.dp.advancedgunnerycontrol.i18n.withoutMarkup
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.typesandvalues.Values
 import com.dp.advancedgunnerycontrol.typesandvalues.createTag
 import com.dp.advancedgunnerycontrol.typesandvalues.getTagTooltip
@@ -15,14 +17,14 @@ class RefreshWeaponButtons(private val ship: ShipAPI, private val index: Int) : 
         group.refreshAllButtons(currentTags)
         group.enableAllButtons()
         group.buttons.forEach {
-            it.info.tooltip.txt = getTagTooltip(it.info.txt)
+            it.info.tooltip.txt = getTagTooltip(it.info.txt).withoutMarkup()
             val str = it.data as? String ?: ""
             var (isInvalid, invalidityReason) = isIncompatibleWithExistingTags(str, currentTags)
             if(!isInvalid) {
                 isInvalid = false == ship.weaponGroupsCopy.getOrNull(index)?.weaponsCopy?.any { w ->
                     createTag(str, w)?.isValid() == true
                 }
-                invalidityReason = "$str is invalid (for these weapons)"
+                invalidityReason = Translation.text("tag.invalidForWeapons", "tag" to str)
             }
             if(it.isActive && isInvalid){
                 it.isActive = false
@@ -30,7 +32,7 @@ class RefreshWeaponButtons(private val ship: ShipAPI, private val index: Int) : 
             }
             if(isInvalid){
                 it.isDisabled = true
-                it.info.tooltip.txt += "\n>>$invalidityReason<<"
+                it.info.tooltip.txt += "\n" + Translation.plainText("tag.unavailable", "reason" to (invalidityReason ?: ""))
             }
         }
     }

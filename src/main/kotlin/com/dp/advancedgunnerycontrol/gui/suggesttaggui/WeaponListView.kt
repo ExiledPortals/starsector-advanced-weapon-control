@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.gui.suggesttaggui
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.fs.starfarer.api.Global
 import com.fs.starfarer.api.combat.WeaponAPI
 import com.fs.starfarer.api.loading.WeaponSpecAPI
@@ -21,10 +22,14 @@ class WeaponListView(private val viewSize: Int) {
     private var filters = mutableListOf<WeaponFilter>()
 
     val pageString
-        get() = "Page ${ceil(index.toFloat()/viewSize).toInt() + 1}/${ceil(maxIndex.toFloat()/viewSize).toInt() + 1}"
+        get() = Translation.plainText(
+            "suggestedTags.page",
+            "page" to ceil(index.toFloat() / viewSize).toInt() + 1,
+            "count" to ceil(maxIndex.toFloat() / viewSize).toInt() + 1
+        )
 
     companion object{
-        fun nameFromId(name: String): String = Global.getSettings()?.getWeaponSpec(name)?.weaponName ?: "Unknown"
+        fun nameFromId(name: String): String = Global.getSettings()?.getWeaponSpec(name)?.weaponName ?: Translation.plainText("suggestedTags.unknownWeapon")
 
     }
 

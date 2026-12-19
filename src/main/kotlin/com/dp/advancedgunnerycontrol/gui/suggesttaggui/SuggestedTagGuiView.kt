@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.gui.suggesttaggui
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.gui.CustomView
 import com.dp.advancedgunnerycontrol.typesandvalues.TagListView
 import com.fs.starfarer.api.Global
@@ -24,9 +25,9 @@ class SuggestedTagGuiView(private val tagView: TagListView, private val weaponLi
         val customPanel = panel.showCustomPanel(1410f, 650f, this)
         customPanel?.position?.inTMid(20f)
         val header = customPanel.createUIElement(1400f, 50f, false)
-        header?.addTitle("Customize suggested weapon tags.")
-        header?.addPara("When you click the button to apply suggested tags, these tags will be used.", 2f)
-        header?.addPara("Tag Scrollbar: ${tagView.asciiScrollBar()}", 5.0f)
+        header?.addTitle(Translation.plainText("suggestedTags.title"))
+        header?.addPara(Translation.plainText("suggestedTags.description"), 2f)
+        header?.addPara(Translation.plainText("tags.scrollbar", "scrollbar" to tagView.asciiScrollBar()), 5.0f)
         header?.addPara(weaponListView.pageString, 5f)
         customPanel?.addUIElement(header)?.inTL(1f, 1f)
         val elements = mutableListOf<UIComponentAPI>()

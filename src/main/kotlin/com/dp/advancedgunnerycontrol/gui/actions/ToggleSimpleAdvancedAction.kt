@@ -1,6 +1,7 @@
 package com.dp.advancedgunnerycontrol.gui.actions
 
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.settings.Settings
 
 class ToggleSimpleAdvancedAction(attributes: GUIAttributes) : GUIAction(attributes) {
@@ -10,9 +11,8 @@ class ToggleSimpleAdvancedAction(attributes: GUIAttributes) : GUIAction(attribut
     }
 
     override fun getTooltip(): String {
-        if(Settings.isAdvancedMode) return "Simple mode hides ship AI modes and more advanced tags"
-        return "Show all options"
+        return Translation.text(if (Settings.isAdvancedMode) "action.toSimple.tooltip" else "action.toAdvanced.tooltip")
     }
 
-    override fun getName(): String = if(Settings.isAdvancedMode) "Switch to simple mode" else "Switch to advanced mode"
+    override fun getName(): String = Translation.text(if (Settings.isAdvancedMode) "action.toSimple.name" else "action.toAdvanced.name")
 }

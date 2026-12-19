@@ -1,6 +1,7 @@
 package com.dp.advancedgunnerycontrol.gui.actions
 
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.gui.GUIShower
 import com.dp.advancedgunnerycontrol.gui.suggesttaggui.SuggestedTagGui
 import com.fs.starfarer.api.Global
@@ -11,8 +12,8 @@ class GoToSuggestedTagsAction(attributes: GUIAttributes) : GUIAction(attributes)
         GUIShower.shouldOpenSuggestedTagGui = true
     }
 
-    override fun getTooltip(): String = "Open up a new GUI that let's you customize suggested tags for weapons."
+    override fun getTooltip(): String = Translation.text("action.customizeSuggested.tooltip")
 
-    override fun getName(): String = "Customize suggested tags"
+    override fun getName(): String = Translation.text("action.customizeSuggested.name")
 
 }

@@ -1,5 +1,8 @@
 package com.dp.advancedgunnerycontrol.gui
 
+import com.dp.advancedgunnerycontrol.i18n.addStyledPara
+import com.dp.advancedgunnerycontrol.i18n.withoutMarkup
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.gui.actions.ExitAction
 import com.dp.advancedgunnerycontrol.gui.actions.GUIAction
 import com.dp.advancedgunnerycontrol.gui.actions.generateShipActions
@@ -13,23 +16,10 @@ import com.fs.starfarer.api.campaign.InteractionDialogPlugin
 import com.fs.starfarer.api.campaign.rules.MemoryAPI
 import com.fs.starfarer.api.combat.EngagementResultAPI
 import com.fs.starfarer.api.fleet.FleetMemberAPI
-import com.fs.starfarer.api.ui.TooltipMakerAPI
-import java.awt.Color
-import kotlin.math.min
 
 class AGCGUI : InteractionDialogPlugin {
     companion object {
         var storageIndex = Values.storageIndex //
-
-        fun makeTooltip(description: String): TooltipMakerAPI.TooltipCreator {
-            return object : TooltipMakerAPI.TooltipCreator {
-                override fun isTooltipExpandable(p0: Any?): Boolean = false
-                override fun getTooltipWidth(p0: Any?): Float = min(description.length.toFloat() * 7f, 850f)
-                override fun createTooltip(tooltip: TooltipMakerAPI?, p1: Boolean, p2: Any?) {
-                    tooltip?.addPara(description, Color.GREEN, 5f)
-                }
-            }
-        }
     }
 
     private var attributes = GUIAttributes()
@@ -37,7 +27,7 @@ class AGCGUI : InteractionDialogPlugin {
     private var lastModifierKeys = GUIAction.modifierKeys()
 
     private fun addAction(action: GUIAction) {
-        attributes.options?.addOption(action.getName(), action, action.getTooltip())
+        attributes.options?.addOption(action.getName(), action, action.getTooltip().withoutMarkup())
         action.getShortcut()?.let {
             attributes.options?.setShortcut(action, it, false, false, false, false)
         }
@@ -47,8 +37,7 @@ class AGCGUI : InteractionDialogPlugin {
         storageIndex = 0
         attributes.init(dialog)
         if (!Settings.enablePersistentModes()) {
-            attributes.text?.addPara("Persistent Storage has been disabled in the settings.")
-            attributes.text?.addPara("Enable it to use this GUI")
+            attributes.text?.addStyledPara(Translation.text("gui.persistenceDisabled"))
             addAction(ExitAction(attributes))
             return
         }
@@ -76,9 +65,9 @@ class AGCGUI : InteractionDialogPlugin {
 
     private fun displayFleetOptions() {
         clear()
-        attributes.dialog?.showFleetMemberPickerDialog("Pick a ship to adjust weapon modes & suffixes for",
-            "Confirm",
-            "Exit",
+        attributes.dialog?.showFleetMemberPickerDialog(Translation.plainText("gui.pickShip"),
+            Translation.plainText("gui.pickShip.confirm"),
+            Translation.plainText("gui.pickShip.exit"),
             5,
             6,
             100f,

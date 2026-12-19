@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.gui.gunnerywindow
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.ClickTargets
 import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.GunneryCanvas
 import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.GunneryContext
@@ -67,7 +68,7 @@ class GunneryWindow(
     }
 
     private fun buildShipList() {
-        GunneryCanvas(root, listTargets).addHeading("Ships", WINDOW_MARGIN, WINDOW_MARGIN, LIST_WIDTH)
+        GunneryCanvas(root, listTargets).addHeading(Translation.plainText("gunneryWindow.ships"), WINDOW_MARGIN, WINDOW_MARGIN, LIST_WIDTH)
         ScrollingColumn(listTargets).attach(root, WINDOW_MARGIN, listTop, LIST_WIDTH, listHeight, 0f) { canvas, contentWidth ->
             canvas.addShipList(members, { selectedMember }, ::select, contentWidth)
         }

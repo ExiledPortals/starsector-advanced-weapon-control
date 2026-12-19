@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
 import com.dp.advancedgunnerycontrol.gui.actions.CopyLoadoutAction
 import com.dp.advancedgunnerycontrol.gui.actions.CopyToSameVariantAction
@@ -12,12 +13,12 @@ private const val ACTION_BUTTON_WIDTH = 150f
 
 fun GunneryCanvas.addActionRow(context: GunneryContext, x: Float, y: Float, width: Float): Float {
     val actions = listOf(
-        ChipSpec({ ChipState("Load suggested", false) }, { "Fill every group with its suggested tags" }) {
+        ChipSpec({ ChipState(Translation.plainText("refit.loadSuggested.name"), false) }, { Translation.text("refit.loadSuggested.tooltip") }) {
             loadSuggestedTags(context)
         },
         guiActionChip(context, { copyLoadoutText(context) }, ::CopyLoadoutAction),
-        guiActionChip(context, { "Copy to variant" }, ::CopyToSameVariantAction),
-        guiActionChip(context, { "Reset" }, ::ResetAction)
+        guiActionChip(context, { Translation.plainText("refit.copyToVariant.name") }, ::CopyToSameVariantAction),
+        guiActionChip(context, { Translation.plainText("refit.reset.name") }, ::ResetAction)
     )
     val grid = ChipGrid(x, y, width, ACTION_BUTTON_WIDTH)
     actions.forEachIndexed { index, action -> addChip(action, grid.xOf(index), grid.yOf(index), ACTION_BUTTON_WIDTH) }
@@ -37,7 +38,7 @@ private fun guiActionChip(context: GunneryContext, text: () -> String, createAct
 private fun copyLoadoutText(context: GunneryContext): String {
     val loadoutCount = Settings.maxLoadouts()
     val previousIndex = (context.loadoutIndex + loadoutCount - 1) % loadoutCount
-    return "Copy loadout ${previousIndex + 1}"
+    return Translation.plainText("refit.copyLoadout.name", "number" to previousIndex + 1)
 }
 
 private fun loadSuggestedTags(context: GunneryContext) {

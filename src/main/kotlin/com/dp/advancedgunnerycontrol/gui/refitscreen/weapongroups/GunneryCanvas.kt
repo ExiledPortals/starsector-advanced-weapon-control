@@ -1,19 +1,17 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups
 
+import com.dp.advancedgunnerycontrol.gui.styledTooltip
 import com.fs.starfarer.api.ui.Alignment
 import com.fs.starfarer.api.ui.CustomPanelAPI
 import com.fs.starfarer.api.ui.TooltipMakerAPI
 import com.fs.starfarer.api.util.Misc
 import java.awt.Color
-import kotlin.math.min
 
 const val CHIP_HEIGHT = 20f
 const val CHIP_GAP = 6f
 const val ROW_GAP = 4f
 const val HEADING_HEIGHT = 26f
 private const val LABEL_OFFSET = 3f
-private const val TOOLTIP_CHARACTER_WIDTH = 7f
-private const val TOOLTIP_MAX_WIDTH = 850f
 
 class ChipState(val text: String, val isChecked: Boolean, val isEnabled: Boolean = true)
 
@@ -44,22 +42,8 @@ class GunneryCanvas(private val panel: CustomPanelAPI, private val clickTargets:
             spec.state().text, null, Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(),
             width, CHIP_HEIGHT, 0f
         )
-        spec.tooltipText?.let { element.addTooltipToPrevious(createTooltip(it), TooltipMakerAPI.TooltipLocation.BELOW) }
+        spec.tooltipText?.let { element.addTooltipToPrevious(styledTooltip(it), TooltipMakerAPI.TooltipLocation.BELOW) }
         panel.addUIElement(element).inTL(x, y)
         clickTargets.add(button, spec)
-    }
-
-    private fun createTooltip(textSupplier: () -> String): TooltipMakerAPI.TooltipCreator {
-        return object : TooltipMakerAPI.TooltipCreator {
-            override fun isTooltipExpandable(tooltipParameter: Any?): Boolean = false
-
-            override fun getTooltipWidth(tooltipParameter: Any?): Float {
-                return min(textSupplier().length * TOOLTIP_CHARACTER_WIDTH, TOOLTIP_MAX_WIDTH)
-            }
-
-            override fun createTooltip(tooltip: TooltipMakerAPI?, expanded: Boolean, tooltipParameter: Any?) {
-                tooltip?.addPara(textSupplier(), Color.GREEN, 5f)
-            }
-        }
     }
 }

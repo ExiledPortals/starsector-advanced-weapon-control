@@ -3,6 +3,7 @@ package com.dp.advancedgunnerycontrol.gui.actions
 import com.dp.advancedgunnerycontrol.settings.Loadouts
 import com.dp.advancedgunnerycontrol.gui.AGCGUI.Companion.storageIndex
 import com.dp.advancedgunnerycontrol.gui.GUIAttributes
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.settings.Settings
 
 class CycleLoadoutAction(attributes: GUIAttributes) : GUIAction(attributes) {
@@ -11,15 +12,13 @@ class CycleLoadoutAction(attributes: GUIAttributes) : GUIAction(attributes) {
     }
 
     override fun getTooltip(): String {
-        return "You can have different mode loadouts for your fleet. Each loadout stores modes independently. " +
-                "This let's you adapt to the enemy loadout you are facing. For instance, if you are fighting against " +
-                "an enemy fleet with lots of strike craft, you might want to switch to a loadout where with some ships " +
-                "having weapon groups set to Fighter mode. During combat, cycle loadouts via GUI-Button." +
-                "\nNote: Loadouts are cycled fleet-wide, not per ship."
+        return Translation.text("action.cycleLoadout.tooltip")
     }
 
-    override fun getName(): String = "Cycle loadout [Current" +
-            " ${storageIndex + 1} / ${Settings.maxLoadouts()}] <${
-                Settings.loadoutNames().getOrNull(storageIndex) ?: "NoName"
-            }>"
+    override fun getName(): String = Translation.text(
+        "action.cycleLoadout.name",
+        "current" to storageIndex + 1,
+        "count" to Settings.maxLoadouts(),
+        "name" to (Settings.loadoutNames().getOrNull(storageIndex) ?: Translation.text("loadout.unnamed"))
+    )
 }

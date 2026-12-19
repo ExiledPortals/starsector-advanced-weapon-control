@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.typesandvalues
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.combatgui.agccombatgui.AGCGridLayout
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.fs.starfarer.api.Global
@@ -40,7 +41,7 @@ class TagListView {
 
     fun asciiScrollBar(): String {
         val hiddenTagsAtEnd = max(0, Settings.getCurrentWeaponTagList().size - endIndex - 1)
-        if (startingIndex == 0 && hiddenTagsAtEnd == 0) return "All tags fit on screen"
+        if (startingIndex == 0 && hiddenTagsAtEnd == 0) return Translation.plainText("tags.allFit")
         var toReturn = "-".repeat(startingIndex)
         toReturn += "<"
         toReturn += "=".repeat(endIndex - startingIndex)

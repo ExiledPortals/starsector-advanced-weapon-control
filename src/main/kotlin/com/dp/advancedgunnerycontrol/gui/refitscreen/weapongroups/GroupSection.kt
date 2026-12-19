@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.typesandvalues.getTagTooltip
 import com.fs.starfarer.api.util.Misc
@@ -7,11 +8,10 @@ import com.fs.starfarer.api.util.Misc
 private const val CAPTION_WIDTH = 80f
 private const val TAG_CHIP_WIDTH = 130f
 private const val FIRE_MODE_CHIP_WIDTH = 130f
-private const val FIRE_MODE_TOOLTIP = "Linked: weapons fire together. Alternating: weapons take turns."
 const val SECTION_GAP = 14f
 
 fun GunneryCanvas.addGroupSection(context: GunneryContext, groupIndex: Int, x: Float, y: Float, width: Float): Float {
-    addHeading("Group ${groupIndex + 1}: ${context.weaponSummary(groupIndex)}", x, y, width)
+    addHeading(Translation.plainText("group.heading", "number" to groupIndex + 1, "weapons" to context.weaponSummary(groupIndex)), x, y, width)
     var nextY = y + HEADING_HEIGHT + ROW_GAP
     groupTagsByCategory(Settings.getAdvancedWeaponTagList()).forEach { (category, tags) ->
         nextY = addCategoryRow(context, groupIndex, category, tags, x, nextY, width)
@@ -43,14 +43,14 @@ private fun tagChip(context: GunneryContext, groupIndex: Int, tag: String): Chip
     }
     val tooltipText = {
         val reason = if (tag in context.tagsOf(groupIndex)) null else context.unavailableReason(groupIndex, tag)
-        getTagTooltip(tag) + (reason?.let { "\n>>$it<<" } ?: "")
+        Translation.lines(getTagTooltip(tag), reason?.let { Translation.text("tag.unavailable", "reason" to it) } ?: "")
     }
     return ChipSpec(state, tooltipText, groupIndex) { context.toggleTag(groupIndex, tag) }
 }
 
 private fun GunneryCanvas.addFireModeRow(context: GunneryContext, groupIndex: Int, x: Float, y: Float): Float {
-    addLabel("Fire mode", x, y, CAPTION_WIDTH, Misc.getGrayColor())
-    val fireMode = ChipSpec({ ChipState(context.fireModeText(groupIndex), false) }, { FIRE_MODE_TOOLTIP }, groupIndex) {
+    addLabel(Translation.plainText("group.fireMode"), x, y, CAPTION_WIDTH, Misc.getGrayColor())
+    val fireMode = ChipSpec({ ChipState(context.fireModeText(groupIndex), false) }, { Translation.text("group.fireMode.tooltip") }, groupIndex) {
         context.toggleFireMode(groupIndex)
     }
     addChip(fireMode, x + CAPTION_WIDTH, y, FIRE_MODE_CHIP_WIDTH)

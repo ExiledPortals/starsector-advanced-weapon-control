@@ -1,10 +1,15 @@
 package agcchecks;
 
 import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.GunneryContext;
+import com.dp.advancedgunnerycontrol.i18n.StyledParagraph;
+import com.dp.advancedgunnerycontrol.i18n.StyledParagraphKt;
+import com.dp.advancedgunnerycontrol.i18n.StyledText;
+import com.dp.advancedgunnerycontrol.i18n.StyledTextKt;
 import com.dp.advancedgunnerycontrol.gui.refitscreen.weapongroups.TagCategory;
 import com.dp.advancedgunnerycontrol.settings.HotkeySetting;
 import com.dp.advancedgunnerycontrol.settings.Settings;
 import com.dp.advancedgunnerycontrol.typesandvalues.NamedTag;
+import com.dp.advancedgunnerycontrol.typesandvalues.ShipModes;
 import com.dp.advancedgunnerycontrol.typesandvalues.TagRequirement;
 import com.dp.advancedgunnerycontrol.typesandvalues.Values;
 import com.dp.advancedgunnerycontrol.typesandvalues.WeaponAITagsKt;
@@ -14,19 +19,25 @@ import com.dp.advancedgunnerycontrol.utils.WeaponTagUtilsKt;
 import com.dp.advancedgunnerycontrol.weaponais.AGCUtilsKt;
 import com.dp.advancedgunnerycontrol.weaponais.SpecificAIPluginBase;
 import com.dp.advancedgunnerycontrol.weaponais.TagBasedAI;
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.AutofireAIPlugin;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.WeaponGroupAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.ui.LabelAPI;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import org.json.JSONObject;
+import org.lazywizard.lazylib.ui.LazyFont;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.util.vector.Vector2f;
 
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import kotlin.Pair;
 
@@ -40,7 +51,7 @@ final class Checks3 {
     static List<Check> all() {
         return List.of(new EnemySide(), new ZeroVector(), new SuggestedTagPatterns(), new UnusableTagsKept(), new SharedTagFiles(),
                 new HiddenConflictDropped(), new HotkeyCharacters(), new ConsoleDefaultFile(),
-                new TagRegistry(), new ReflectionCache());
+                new TagRegistry(), new ReflectionCache(), new StyledStrings());
     }
 
     static final class EnemySide extends Check {
@@ -354,6 +365,47 @@ final class Checks3 {
                     + ", made-up name " + hasNot + ", " + names1.size() + " declared method names, reused " + (names1 == names2);
             return first == player.getHullSpec() && second == player.getHullSpec() && Integer.valueOf(player.getOwner()).equals(owner)
                     && has && !hasNot && names1 == names2 && !names1.isEmpty() ? Result.pass(detail) : Result.fail(detail);
+        }
+    }
+
+    static final class StyledStrings extends Check {
+        private static final List<String> THRESHOLD_TAGS =
+                List.of("Hold(Flx>50%)", "PD(Flx>10%)", "AvdArmor(33%)", "Panic(H<25%)", "Range<60%", "ForceF(Flx<50%)", "LowRoF(200%)");
+
+        StyledStrings() { super("styled-strings", 5f); }
+
+        @Override Result tick(float t, float dt) {
+            List<String> markups = new ArrayList<>();
+            for (NamedTag tag : WeaponAITagsKt.getNamedTags()) markups.add(WeaponAITagsKt.getTagTooltip(tag.getName()));
+            for (String name : THRESHOLD_TAGS) markups.add(WeaponAITagsKt.getTagTooltip(name));
+            for (ShipModes mode : ShipModes.values()) markups.add(mode.getDescription());
+            markups.add(WeaponAITagsKt.isIncompatibleWithExistingTags("PD", List.of("Fighter")).getReason());
+            TooltipMakerAPI tooltip = Global.getSettings().createCustom(600f, 600f, null).createUIElement(600f, 600f, false);
+            List<String> problems = new ArrayList<>();
+            int highlights = 0;
+            for (String markup : markups) {
+                String start = markup.substring(0, Math.min(40, markup.length()));
+                if (markup.contains("[[") || markup.contains("{")) problems.add("unresolved text in: " + start);
+                String plain = StyledTextKt.withoutMarkup(markup);
+                if (plain.contains("<hl>") || plain.contains("<bad>") || plain.contains("<good>")) problems.add("tag left in: " + start);
+                LabelAPI label = StyledParagraphKt.addStyledPara(tooltip, markup, 0f, Color.GREEN);
+                String expected = StyledParagraph.Companion.of(markup).getText();
+                if (label == null || !expected.equals(label.getText())) problems.add("label differs for: " + start);
+                highlights += StyledText.Companion.parse(markup).getSpans().size();
+            }
+            problems.addAll(combatMessageProblems());
+            String detail = markups.size() + " tooltips rendered with " + highlights + " coloured spans, language " + Locale.getDefault();
+            return problems.isEmpty() ? Result.pass(detail) : Result.fail(String.join("; ", problems));
+        }
+
+        private static List<String> combatMessageProblems() {
+            try {
+                LazyFont font = LazyFont.loadFont("graphics/fonts/insignia15LTaa.fnt");
+                String text = StyledParagraphKt.createStyledText(font, "Press <hl>[K]</hl> again.", Color.GREEN).getText();
+                return "Press [K] again.".equals(text) ? List.of() : List.of("combat message reads " + text);
+            } catch (Exception exception) {
+                return List.of("combat message failed: " + exception);
+            }
         }
     }
 }

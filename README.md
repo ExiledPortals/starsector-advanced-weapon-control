@@ -340,6 +340,23 @@ ship.setCustomData("AGC_doNotReplaceShipAI", true)
 
 Has been migrated to [MagicLib](https://magiclibstarsector.github.io/MagicLib/root/org.magiclib.combatgui/index.html)
 
+## Translations ##
+
+All player-facing text lives in `data/strings/agc/en.json`. A translation mod ships its own
+`data/strings/agc/<locale>.json` (for example `zh_CN.json` or `ru.json`) with the keys it translates, and Starsector merges
+it into AGC's strings. AGC uses the game's language (`localeOverride` in Starsector's `settings.json`), then the same
+language without the country (`zh` for `zh_CN`), then English for any key that's missing. A mod can override single
+English strings the same way, with its own `en.json`.
+
+- `{name}` placeholders are filled in by AGC. Keep them, in any order.
+- Tags colour the text between them: `<hl>…</hl>` highlights, `<good>…</good>` is positive and `<bad>…</bad>` negative.
+  Tags can't be nested.
+- Never use `#`: Starsector's JSON loader reads it as the start of a comment.
+- Tag and ship mode names (`PD`, `Hold(Flx>N%)`, `ForceAF`, …) aren't translated, since `Settings.editme` and saves refer
+  to them by name.
+- The in-combat Gunnery GUI and the option tooltips of the campaign dialogs show the text without colour.
+- The game's fonts only show Chinese, Japanese or Korean when the game itself runs in that language or has `cjkMode` on.
+
 ## Known Issues ##
 
 - Versions before 0.8.2 saved custom classes as persistent data, meaning it was not possible to remove the mod.

@@ -1,6 +1,7 @@
 package com.dp.advancedgunnerycontrol.combatgui.agccombatgui
 
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.settings.Loadouts
 import org.magiclib.combatgui.MagicCombatGuiBase
 import org.magiclib.combatgui.MagicCombatRenderShapes.Highlight
@@ -19,8 +20,8 @@ import kotlin.reflect.KProperty
 class AGCCombatGui(private val ship: ShipAPI, private val campaignMode: Boolean = false) : MagicCombatGuiBase(AGCGridLayout) {
 
     override fun getTitleString(): String {
-        return "${ship.name}, ${ship.fleetMember?.variant?.fullDesignationWithHullNameForShip ?: "Unknown ship type"}" +
-                " | Tag Scrollbar: " + tagListView.asciiScrollBar()
+        val variantName = ship.fleetMember?.variant?.fullDesignationWithHullNameForShip ?: Translation.plainText("combat.unknownShipType")
+        return Translation.plainText("combat.title", "ship" to ship.name, "variant" to variantName, "scrollbar" to tagListView.asciiScrollBar())
     }
 
     override fun getMessageString(): String? {
@@ -28,11 +29,7 @@ class AGCCombatGui(private val ship: ShipAPI, private val campaignMode: Boolean 
             val firstEmpty = groups.indexOf(groups.find { it.slots.size == 0 })
             val lastFilled = groups.indexOf(groups.findLast { it.slots.size != 0 })
             if((firstEmpty != -1) && (firstEmpty - 1 != lastFilled)){
-                return "Warning!\nPlease make sure your filled weapon groups are contiguous!" +
-                        "\nYour filled groups should look like [X][X][X][X][ ][ ][ ], not [X][X][ ][X][ ][X][ ]" +
-                        "\nOtherwise, configured tags might behave weirdly (since Starsector will collapse your weapon groups later)." +
-                        "\nIf in refit-screen, simply briefly select another ship and then this ship again." +
-                        "\nWarning!"
+                return Translation.plainText("combat.nonContiguousGroups")
             }
 //            if(ship.weaponGroupsCopy.filter { it.weaponsCopy.size != 0 }.size != ship.variant.weaponGroups.filter { it.slots.size != 0 }.size){
 //                return "Ship variant weapon groups size doesn't match ship. Try refreshing by selecting a different ship."
@@ -47,7 +44,7 @@ class AGCCombatGui(private val ship: ShipAPI, private val campaignMode: Boolean 
     private val tagListView = TagListView()
     private val shipAiModesText : String by object {
         operator fun getValue(thisRef: Any?, property: KProperty<*>) : String{
-            return if(Settings.isAdvancedMode) "Ship AI Modes" else ""
+            return if(Settings.isAdvancedMode) Translation.plainText("combat.shipAiModes") else ""
         }
         operator fun setValue(thisRef: Any?, property: KProperty<*>, value: String){
         }
@@ -80,16 +77,16 @@ class AGCCombatGui(private val ship: ShipAPI, private val campaignMode: Boolean 
                 refreshButtons()
             }
         }
-        addButton(resetButtonAction, "Reset", "Reset all tags for current ship and loadout")
+        addButton(resetButtonAction, Translation.plainText("combat.reset.name"), Translation.plainText("combat.reset.tooltip"))
 
         // CYCLE LOADOUT BUTTON
         val cycleLoadoutButtonInfo = createButtonInfo(standaloneButtons.size, "", "")
         var cycleActionButton: MagicCombatActionButton? = null
         fun updateCycleLoadoutInfo(){
-            cycleLoadoutButtonInfo.txt = "Cycle LO ${Values.storageIndex + 1} / ${Settings.maxLoadouts()}"
-            cycleLoadoutButtonInfo.tooltip.txt = "Cycle loadout for all ships (${Values.storageIndex + 1} / ${Settings.maxLoadouts()} " +
-                    "<${Settings.loadoutNames().getOrNull(Values.storageIndex) ?: "NoName"}>)" +
-                    "\nOnly enabled in advanced mode."
+            val loadoutNumbers = arrayOf("current" to Values.storageIndex + 1, "count" to Settings.maxLoadouts())
+            val loadoutName = Settings.loadoutNames().getOrNull(Values.storageIndex) ?: Translation.plainText("loadout.unnamed")
+            cycleLoadoutButtonInfo.txt = Translation.plainText("combat.cycleLoadout.name", *loadoutNumbers)
+            cycleLoadoutButtonInfo.tooltip.txt = Translation.plainText("combat.cycleLoadout.tooltip", *loadoutNumbers, "name" to loadoutName)
             cycleActionButton?.isDisabled = !Settings.isAdvancedMode
         }
         val cycleLoadoutAction = object : MagicCombatButtonAction {
@@ -113,8 +110,8 @@ class AGCCombatGui(private val ship: ShipAPI, private val campaignMode: Boolean 
         }
         addButton(
             reloadAction,
-            "Reload",
-            "Reload all modes and apply them to deployed ships. Normally, you shouldn't have to use this button manually."
+            Translation.plainText("combat.reload.name"),
+            Translation.plainText("combat.reload.tooltip")
         )
 
         // SAVE BUTTON
@@ -125,22 +122,18 @@ class AGCCombatGui(private val ship: ShipAPI, private val campaignMode: Boolean 
         }
         addButton(
             saveAction,
-            "Save",
-            "Make all temporary changes to current loadout done in combat permanent." +
-                    "\nOnly enabled if automatic in-combat persistence has been disabled in the settings.",
+            Translation.plainText("combat.save.name"),
+            Translation.plainText("combat.save.tooltip"),
             Settings.enableCombatChangePersistence()
         )
-        addButton(null, "Help", Values.HELP_TEXT, true)
+        addButton(null, Translation.plainText("combat.help.name"), Translation.plainText("combat.help.tooltip"), true)
 
         // SIMPLE/ADVANCED MODE BUTTON
         val simpleAdvancedButtonInfo = createButtonInfo(standaloneButtons.size, "", "")
         fun updateSimpleAdvancedTexts() {
-            simpleAdvancedButtonInfo.txt = if (Settings.isAdvancedMode) "To Simple" else "To Advanced"
-            simpleAdvancedButtonInfo.tooltip.txt = if (Settings.isAdvancedMode) {
-                "Switch to simple mode, displaying less tags"
-            } else {
-                "Switch to advanced mode, showing more tags"
-            }
+            val modeKey = if (Settings.isAdvancedMode) "combat.toSimple" else "combat.toAdvanced"
+            simpleAdvancedButtonInfo.txt = Translation.plainText("$modeKey.name")
+            simpleAdvancedButtonInfo.tooltip.txt = Translation.plainText("$modeKey.tooltip")
         }
         updateSimpleAdvancedTexts()
         val simpleAdvancedAction = object : MagicCombatButtonAction{
@@ -170,11 +163,11 @@ class AGCCombatGui(private val ship: ShipAPI, private val campaignMode: Boolean 
             }
 
         }
-        addButton(suggestedModeAction, "Suggested",
-            "Apply suggested modes to all weapon groups." +
-                    "\nOnly works for vanilla weapons and mods that provide suggested modes." +
-                    "\nNote: In simple mode, some added tags might be invisible. " +
-                    "Switch to advanced mode to see all tags")
+        addButton(
+            suggestedModeAction,
+            Translation.plainText("combat.suggested.name"),
+            Translation.plainText("combat.suggested.tooltip")
+        )
     }
 
     override fun advance() {
@@ -187,7 +180,8 @@ class AGCCombatGui(private val ship: ShipAPI, private val campaignMode: Boolean 
 
     private fun createWeaponGroupDescription(index: Int): String {
         val group = ship.weaponGroupsCopy?.getOrNull(index)
-        return "Group ${index + 1}: ${group?.let { groupAsString(it, ship.fleetMember) } ?: "N/A"}"
+        val weapons = group?.let { groupAsString(it, ship.fleetMember) } ?: Translation.plainText("group.noWeapons")
+        return Translation.plainText("group.heading", "number" to index + 1, "weapons" to weapons)
     }
 
     private fun initializeUi() {

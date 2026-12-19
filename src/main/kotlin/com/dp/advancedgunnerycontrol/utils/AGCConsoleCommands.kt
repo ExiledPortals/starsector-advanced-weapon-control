@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.utils
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.typesandvalues.Values
 import org.lazywizard.console.BaseCommand
@@ -28,11 +29,11 @@ fun parseArgs(args: String): Pair<String, Int>{
         try {
             loadout = argsList[1].toInt()
         }catch (e: NumberFormatException){
-            Console.showMessage("Second argument must be an Integer. Assuming Loadout #$loadout")
+            Console.showMessage(Translation.plainText("console.loadoutNotANumber", "loadout" to loadout))
         }
     }
     if(loadout < 0 || loadout >= Settings.maxLoadouts()){
-        Console.showMessage("Second argument must be an Integer between 0 and ${Settings.maxLoadouts() - 1}. Using current loadout instead")
+        Console.showMessage(Translation.plainText("console.loadoutOutOfRange", "highest" to Settings.maxLoadouts() - 1))
         loadout = Values.storageIndex
     }
     return Pair(file ?: sharedWeaponCompGlobalTagsFile(loadout), loadout)
@@ -41,12 +42,12 @@ fun parseArgs(args: String): Pair<String, Int>{
 class AGCBackupWeaponCompGlobalTags: BaseCommand{
     override fun runCommand(args: String, context: BaseCommand.CommandContext): BaseCommand.CommandResult {
         if(Settings.tagStorageMode != TagStorageModes.WEAPON_COMPOSITION_GLOBAL){
-            Console.showMessage("Operation only supported when storage mode is weapon composition global!")
+            Console.showMessage(Translation.plainText("console.needsGlobalStorage"))
             return BaseCommand.CommandResult.ERROR
         }
         val (file, loadout) = parseArgs(args)
         backupWeaponCompGlobalTagsToFile(file, loadout)
-        Console.showMessage("Successfully saved loadout $loadout to $file")
+        Console.showMessage(Translation.plainText("console.saved", "loadout" to loadout, "file" to file))
         return BaseCommand.CommandResult.SUCCESS
     }
 }
@@ -54,18 +55,18 @@ class AGCBackupWeaponCompGlobalTags: BaseCommand{
 class AGCRestoreWeaponCompGlobalTags: BaseCommand{
     override fun runCommand(args: String, context: BaseCommand.CommandContext): BaseCommand.CommandResult {
         if(Settings.tagStorageMode != TagStorageModes.WEAPON_COMPOSITION_GLOBAL){
-            Console.showMessage("Operation only supported when storage mode is weapon composition global!")
+            Console.showMessage(Translation.plainText("console.needsGlobalStorage"))
             return BaseCommand.CommandResult.ERROR
         }
         val (file, loadout) = parseArgs(args)
         val override = splitArgs(args).getOrNull(2) == "override"
         if(!restoreWeaponCompGlobalTagsFromFile(file, loadout, override)){
-            Console.showMessage("Could not read $file (see starsector.log). Nothing was changed.")
+            Console.showMessage(Translation.plainText("console.unreadable", "file" to file))
             return BaseCommand.CommandResult.ERROR
         }
-        Console.showMessage("Successfully loaded loadout $loadout from $file")
+        Console.showMessage(Translation.plainText("console.loaded", "loadout" to loadout, "file" to file))
         if(Settings.tagStorageByWeaponComposition[loadout].modesByShip["Global"]?.isEmpty() != false){
-            Console.showMessage("Warning: Loaded empty tag set. Please make sure the given file exists.")
+            Console.showMessage(Translation.plainText("console.loadedEmpty"))
         }
         return BaseCommand.CommandResult.SUCCESS
     }

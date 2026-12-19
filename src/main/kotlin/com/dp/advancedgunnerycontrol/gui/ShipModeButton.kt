@@ -40,7 +40,7 @@ class ShipModeButton(var ship: FleetMemberAPI,  mode: ShipModes, button: ButtonA
                     )
                 )
                 tooltip.addTooltipToPrevious(
-                    AGCGUI.makeTooltip(detailedShipModeDescriptions[it] ?: ""),
+                    styledTooltip { detailedShipModeDescriptions[it] ?: "" },
                     TooltipMakerAPI.TooltipLocation.BELOW
                 )
                 if (elementList.isEmpty()) {

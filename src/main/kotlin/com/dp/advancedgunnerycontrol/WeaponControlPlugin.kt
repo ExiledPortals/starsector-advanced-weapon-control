@@ -2,6 +2,8 @@
 
 package com.dp.advancedgunnerycontrol
 
+import com.dp.advancedgunnerycontrol.i18n.createStyledText
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.combatgui.agccombatgui.AGCCombatGui
 import com.dp.advancedgunnerycontrol.keyboardinput.ControlEventType
 import com.dp.advancedgunnerycontrol.keyboardinput.KeyStatusManager
@@ -63,8 +65,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
                 val combatManager = invokeMethodThatReturnsType(selectionManager, "CombatFleetManager") ?: return null
                 val ship = invokeMethodByName("getShipIfShip", combatManager) ?: return null
                 if(displayHudWarning && !Settings.suppressHudWarning()){
-                    ui.addMessage(0, "Selecting ships for AGC GUI from command HUD is experimental! " +
-                            "(warning suppressible in settings)")
+                    ui.addMessage(0, Translation.plainText("combat.commandHudWarning"))
                 }
                 return (ship as? ShipAPI)
             }catch (e: Exception){
@@ -78,7 +79,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
         val ship = determineSelectedShip(engine) ?: return
 
         if (ship.weaponGroupsCopy?.getOrNull(index) == ship.selectedGroupAPI) {
-            printMessage("Please don't select weapon groups immediately after merging. Aborting...")
+            printMessage(Translation.text("combat.merge.selectedTooSoon"))
             return
         }
 
@@ -145,7 +146,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
             if(mergedWeaponRestoration.isNotEmpty()) {
                 unmergeWeapons(it, false)
                 printMessage(
-                    "Restoring merged weapons of original ship due to ship transfer...",
+                    Translation.text("combat.merge.restoringAfterTransfer"),
                     Settings.uiDisplayFrames() * 2
                 )
             }
@@ -188,10 +189,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
             ControlEventType.INFO -> {
                 if (combatGui == null) {
                     combatGui = determineSelectedShip(engine)?.let { AGCCombatGui(it) } ?: kotlin.run {
-                        printMessage("No valid ship selected/deployed. Cannot open Gunnery GUI." +
-                                "\nThis usually happens when you don't have a flagship deployed or ally selected." +
-                                "\nDeploy a flagship and/or target an ally with the R-Key " +
-                                "or open the command HUD (TAB) and select an ally (experimental).",
+                        printMessage(Translation.text("combat.noShipSelected"),
                             Settings.uiDisplayFrames() * 2) //
                         null
                     }
@@ -208,8 +206,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
             ControlEventType.MERGE -> {
                 determineSelectedShip(engine)?.let { ship ->
                     if (engine.playerShip != ship) {
-                        printMessage("Merging weapons only available for player ship!" +
-                                "\nMake sure you have no allies selected via R-Key.")
+                        printMessage(Translation.text("combat.merge.playerShipOnly"))
                         return
                     }
                     // NOTE: When trying to merge weapons into the active weapon group, the game throws a NPE
@@ -220,13 +217,12 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
                 }
             }
 
-            else -> printMessage("Unrecognized Command")
+            else -> printMessage(Translation.text("combat.unrecognizedCommand"))
         }
     }
 
     private fun mergeWeapons(ship: ShipAPI, index: Int) {
-        printMessage("Merging weapons with tag Merge into current weapon group." +
-                "\nPress [${Keyboard.getKeyName(Settings.mergeHotkey())}] again to undo. ")
+        printMessage(Translation.text("combat.merge.merging", "key" to Keyboard.getKeyName(Settings.mergeHotkey())))
         val groups = ship.weaponGroupsCopy ?: return
         val currentGroup = groups.getOrNull(index) ?: return
         var wasSuccessful = false
@@ -255,15 +251,13 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
             ship.setCustomData(Values.CUSTOM_SHIP_DATA_ARE_WEAPONS_MERGED_KEY, null)
             reloadShips(Values.storageIndex, listOf(ship))
         }else{
-            printMessage("Unable to merge weapons into current group because no other weapon groups" +
-                                 "\nhave the Merge tag. Assign the merge tag to some groups and press [${Keyboard.getKeyName(Settings.mergeHotkey())}] again." +
-                    "\nNote: The Merge tag is available in advanced mode.",
+            printMessage(Translation.text("combat.merge.nothingToMerge", "key" to Keyboard.getKeyName(Settings.mergeHotkey())),
                 Settings.uiDisplayFrames() * 2)
         }
     }
 
     private fun unmergeWeapons(ship: ShipAPI, displayMessage: Boolean = true) {
-        if(displayMessage) printMessage("Restoring weapon groups")
+        if(displayMessage) printMessage(Translation.text("combat.merge.restoring"))
         val groups = ship.weaponGroupsCopy ?: return
         mergedWeaponRestoration.forEach { m ->
             ship.getWeaponGroupFor(m.key)?.let { wg ->
@@ -282,7 +276,7 @@ class WeaponControlPlugin : BaseEveryFrameCombatPlugin() {
     }
 
     private fun printMessage(message: String, frames: Int = Settings.uiDisplayFrames()) {
-        drawable = font?.createText(message, baseColor = Color.GREEN)
+        drawable = font?.createStyledText(message, Color.GREEN)
         textFrameTimer = frames
     }
 

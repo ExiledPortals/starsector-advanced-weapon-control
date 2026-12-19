@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.gui.refitscreen
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.combatgui.agccombatgui.AGCGridLayout
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.fs.starfarer.api.Global
@@ -42,7 +43,7 @@ class ButtonHolderPanel(private val action: MagicCombatButtonAction, private val
         }
         fun createButtonInf(x: Float, y: Float): MagicCombatButtonInfo {
             return MagicCombatButtonInfo(
-                x, y, 96f, 21f, 0.8f, "Gunnery (${Keyboard.getKeyName(Settings.guiHotkey())})", font, AGCGridLayout.color,
+                x, y, 96f, 21f, 0.8f, Translation.plainText("refit.gunneryButton", "key" to Keyboard.getKeyName(Settings.guiHotkey())), font, AGCGridLayout.color,
                 MagicCombatHoverTooltip(0f, 0f, "")
             )
         }

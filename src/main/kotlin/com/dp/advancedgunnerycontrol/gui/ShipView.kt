@@ -1,5 +1,6 @@
 package com.dp.advancedgunnerycontrol.gui
 
+import com.dp.advancedgunnerycontrol.i18n.Translation
 import com.dp.advancedgunnerycontrol.settings.Settings
 import com.dp.advancedgunnerycontrol.typesandvalues.TagListView
 import com.dp.advancedgunnerycontrol.utils.loadAllTags
@@ -40,14 +41,14 @@ class ShipView(private val tagView: TagListView) : CustomView() {
             Settings.hotAddTags(loadAllTags(sh))
             val imgView = attributes.customPanel?.createUIElement(1200f, 120f, false)
             imgView?.addTitle("${sh.shipName}, ${sh.variant?.fullDesignationWithHullNameForShip}")
-            imgView?.addPara("Tag Scrollbar: ${tagView.asciiScrollBar()}", 5.0f)
+            imgView?.addPara(Translation.plainText("tags.scrollbar", "scrollbar" to tagView.asciiScrollBar()), 5.0f)
             imgView?.addImage(sh.hullSpec.spriteName, 80f, 80f, 5.0f)
             attributes.customPanel?.addUIElement(imgView)?.inTL(1f, 1f)
             var lastElement = imgView
 
             if(Settings.isAdvancedMode){
                 val shipModeCard = attributes.customPanel?.createUIElement(1200f, 10f, false)
-                shipModeCard?.addTitle("Ship AI Modes")
+                shipModeCard?.addTitle(Translation.plainText("gui.shipAiModes"))
                 attributes.customPanel?.addUIElement(shipModeCard)?.belowLeft(imgView, 1f)
                 attributes.customPanel?.let {
                     if (shipModeCard != null) {
@@ -60,7 +61,7 @@ class ShipView(private val tagView: TagListView) : CustomView() {
             for (i in 0 until sh.variant.weaponGroups.size) {
                 val element = attributes.customPanel?.createUIElement(162f, 500f, false)
                 element?.let {
-                    it.addTitle("Group ${i + 1}")
+                    it.addTitle(Translation.plainText("group.title", "number" to i + 1))
                     addTagButtonGroup(i, sh, it)
                     it.addImages(
                         162f,
@@ -70,7 +71,7 @@ class ShipView(private val tagView: TagListView) : CustomView() {
                         *groupWeaponSpriteNames(sh.variant.weaponGroups[i], sh).toTypedArray()
                     )
                     it.addPara(groupAsString(sh.variant.weaponGroups[i], sh), 5.0f)
-                    it.addPara("${groupFluxCost(sh.variant.weaponGroups[i], sh)} flux/s", 5.0f)
+                    it.addPara(Translation.plainText("group.fluxPerSecond", "flux" to groupFluxCost(sh.variant.weaponGroups[i], sh)), 5.0f)
                     // without this call, we get a "can only anchor to siblings" exception
                     attributes.customPanel?.addComponent(it)
                     val pos = attributes.customPanel?.addUIElement(it)
