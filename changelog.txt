@@ -1,5 +1,9 @@
 === For Starsector 0.98a ===
 
+- 1.23.0: Translations
+feat: all player-facing text lives in data/strings/agc/en.json, so a translation mod can add data/strings/agc/<language>.json for the game's language. Missing strings fall back to English
+feat: tooltips and combat notices colour thresholds, hotkeys and warnings, and translations can colour text with <hl>, <good> and <bad>
+
 - 1.22.1
 fix: TargetPhase tooltip says ammo weapons and weapons with long cooldowns hold fire while the target is phased
 fix: Charge tooltip says the ship only closes in on an enemy target while facing it, until all non-PD weapons are in range
